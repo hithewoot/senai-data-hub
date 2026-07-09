@@ -3,35 +3,36 @@
 # BASE: INSCRIÇÕES WORLDSKILLS
 # ==============================
 
-# Caminho do arquivo de teste.
-# Como estamos testando localmente, vamos usar um arquivo Excel dentro da pasta data/raw.
-CAMINHO_ARQUIVO_BRUTO = "data/raw/inscricoes_worldskills.xlsx"
+from app.core.settings import (
+    PASTA_RAW,
+    PASTA_PROCESSED,
+    PASTA_LOGS
+)
 
+# ============================================================
+# CAMINHOS PADRÃO DO SISTEMA
+# ============================================================
 
-# Nome da aba que será lida primeiro.
-# Depois poderemos deixar isso automático.
+CAMINHO_ARQUIVO_BRUTO = str(PASTA_RAW / "inscricoes_worldskills.xlsx")
+
 ABA_ORIGEM = "Form Responses 1 - wp"
 
+CAMINHO_ARQUIVO_TRATADO = str(PASTA_PROCESSED / "inscricoes_tratadas.csv")
 
-# Caminho onde o arquivo tratado será salvo.
-CAMINHO_ARQUIVO_TRATADO = "data/processed/inscricoes_tratadas.csv"
+CAMINHO_ARQUIVO_ERROS = str(PASTA_LOGS / "erros_etl.csv")
 
+CAMINHO_ARQUIVO_DIAGNOSTICO = str(PASTA_LOGS / "diagnostico.csv")
 
-# Caminho onde as linhas com erro serão salvas.
-CAMINHO_ARQUIVO_ERROS = "data/logs/erros_etl.csv"
+CAMINHO_LOG_EXECUCOES = str(PASTA_LOGS / "log_execucoes.csv")
 
+CAMINHO_RELATORIO_EXCEL = str(PASTA_PROCESSED / "relatorio_etl_worldskills.xlsx")
 
-# Caminho onde o diagnóstico da base será salvo.
-CAMINHO_ARQUIVO_DIAGNOSTICO = "data/logs/diagnostico.csv"
+CAMINHO_RESUMO_ERROS = str(PASTA_LOGS / "resumo_erros.csv")
 
-# Caminho onde será salvo o histórico das execuções do ETL.
-CAMINHO_LOG_EXECUCOES = "data/logs/log_execucoes.csv"
+# ============================================================
+# COLUNAS OBRIGATÓRIAS
+# ============================================================
 
-# Caminho onde será salva a planilha Excel final, já organizada e formatada.
-CAMINHO_RELATORIO_EXCEL = "data/processed/relatorio_etl_worldskills.xlsx"
-
-
-# Colunas obrigatórias depois que o sistema fizer o mapeamento.
 COLUNAS_OBRIGATORIAS = [
     "data_inscricao",
     "nome_completo",
@@ -41,10 +42,10 @@ COLUNAS_OBRIGATORIAS = [
     "modalidade"
 ]
 
+# ============================================================
+# MAPA DE COLUNAS
+# ============================================================
 
-# Mapa de colunas.
-# A chave representa o nome normalizado que vem da planilha.
-# O valor representa o nome padrão que vamos usar no sistema.
 MAPA_COLUNAS = {
     "timestamp": "data_inscricao",
 

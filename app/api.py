@@ -23,7 +23,15 @@ from reportlab.platypus import (
     PageBreak
 )
 
-from app.core.settings import SECRET_KEY, PASTA_JOBS, PASTA_UPLOADS
+from app.core.settings import (
+    SECRET_KEY,
+    SESSION_COOKIE_NAME,
+    SESSION_HTTPS_ONLY,
+    PASTA_JOBS,
+    PASTA_UPLOADS,
+    STATIC_DIR,
+    TEMPLATES_DIR
+)
 
 from app.database import (
     inicializar_banco,
@@ -63,7 +71,8 @@ from app.db.jobs_repository import (
 from app.config import (
     CAMINHO_LOG_EXECUCOES,
     CAMINHO_ARQUIVO_ERROS,
-    CAMINHO_ARQUIVO_DIAGNOSTICO
+    CAMINHO_ARQUIVO_DIAGNOSTICO,
+    CAMINHO_RESUMO_ERROS
 )
 
 
@@ -80,9 +89,9 @@ app = FastAPI(
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
-    session_cookie="sistema_etl_session",
+    session_cookie=SESSION_COOKIE_NAME,
     same_site="lax",
-    https_only=False
+    https_only=SESSION_HTTPS_ONLY
 )
 
 inicializar_banco()
@@ -95,11 +104,11 @@ criar_usuario_inicial()
 
 app.mount(
     "/static",
-    StaticFiles(directory="static"),
+    StaticFiles(directory=str(STATIC_DIR)),
     name="static"
 )
 
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
 # ============================================================
@@ -1513,7 +1522,7 @@ def dashboard_qualidade(request: Request, job_id: str = ""):
         }
 
 
-@app.get("/baixar-diagnostico-qualidade")
+
 def limitar_texto_relatorio(valor, limite=90):
     """
     Limita textos longos para evitar quebra ruim no PDF.
@@ -2399,7 +2408,7 @@ def reiniciar_log(request: Request):
         CAMINHO_LOG_EXECUCOES,
         CAMINHO_ARQUIVO_ERROS,
         CAMINHO_ARQUIVO_DIAGNOSTICO,
-        "data/logs/resumo_erros.csv"
+        CAMINHO_RESUMO_ERROS
     ]
 
     for caminho in arquivos_para_limpar:

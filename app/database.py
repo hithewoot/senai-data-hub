@@ -1,9 +1,7 @@
 import sqlite3
-from pathlib import Path
 from datetime import datetime
 
-
-CAMINHO_BANCO = Path("database") / "sistema_etl.db"
+from app.core.settings import CAMINHO_BANCO
 
 
 def conectar_banco():
