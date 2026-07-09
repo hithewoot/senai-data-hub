@@ -7,7 +7,21 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
-      - key: SECRET_KEY
-        generateValue: true
+      - key: ENVIRONMENT
+        value: production
       - key: DATA_DIR
         value: /var/data
+      - key: SESSION_HTTPS_ONLY
+        value: "true"
+      - key: SESSION_COOKIE_NAME
+        value: sistema_etl_session
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_NOME
+        value: Administrador SENAI
+      - key: ADMIN_EMAIL
+        value: admin@senai.local
+      - key: ADMIN_SENHA
+        value: admin123
+      - key: ADMIN_PERFIL
+        value: admin

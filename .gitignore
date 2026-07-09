@@ -1,4 +1,6 @@
 .venv/
+.venv-1/
+.venv-2/
 __pycache__/
 *.pyc
 .env
@@ -7,10 +9,16 @@ data/uploads/
 data/jobs/
 data/logs/
 data/processed/
-database/*.db
+data/database/
+data/raw/
+
+database/
+*.db
 
 *.xlsx
 *.xls
 *.xlsm
 *.csv
 *.pdf
+
+desktop.ini

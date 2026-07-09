@@ -3,12 +3,9 @@ uvicorn[standard]
 python-multipart
 jinja2
 itsdangerous
-
 pandas
 openpyxl
 xlrd
 xlsxwriter
-
 reportlab
-
 python-dotenv
