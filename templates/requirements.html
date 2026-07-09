@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Requisitos - SENAI Data Hub</title>
+
+    <link rel="stylesheet" href="/static/css/style.css?v=9">
+</head>
+
+<body>
+
+    <main class="page app-shell">
+
+        <section class="user-bar app-topbar">
+            <div class="brand-area">
+                <div class="brand-mark">
+                    SD
+                </div>
+
+                <div>
+                    <strong>SENAI Data Hub</strong>
+                    <span>Documentação • Requisitos • Boas práticas</span>
+                </div>
+            </div>
+
+            <div class="user-actions">
+                <a href="/" class="btn btn-secondary">
+                    Voltar ao painel
+                </a>
+
+                {% if admin %}
+                <a href="/cadastro" class="btn btn-secondary">
+                    Criar usuário
+                </a>
+                {% endif %}
+
+                <a href="/logout" class="btn btn-secondary">
+                    Sair
+                </a>
+            </div>
+        </section>
+
+        <section class="hero requirements-hero">
+            <div class="hero-content">
+                <p class="eyebrow">DOCUMENTAÇÃO DO SISTEMA</p>
+
+                <h1>Requisitos e boas práticas</h1>
+
+                <p class="subtitle">
+                    Guia rápido para uso correto do SENAI Data Hub, incluindo requisitos técnicos,
+                    fluxo de operação, cuidados com arquivos e funcionalidades disponíveis.
+                </p>
+            </div>
+
+            <div class="hero-card professional-card">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>Sistema operacional</strong>
+                    <p>Ambiente local com FastAPI, Python, SQLite e processamento ETL.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="requirements-grid">
+
+            <article class="requirement-card requirement-main">
+                <span class="section-kicker">Visão geral</span>
+                <h2>O que é o SENAI Data Hub?</h2>
+
+                <p>
+                    O SENAI Data Hub é uma plataforma local para recebimento, tratamento, validação
+                    e geração de relatórios a partir de arquivos Excel. O sistema permite executar
+                    um pipeline ETL, gerar relatórios em diferentes formatos, consultar histórico
+                    de execuções e avaliar a qualidade dos dados processados.
+                </p>
+
+                <div class="requirement-highlight">
+                    <strong>Objetivo principal</strong>
+                    <p>
+                        Reduzir tarefas manuais com planilhas, padronizar relatórios e apoiar a análise
+                        de dados com mais segurança, rastreabilidade e organização.
+                    </p>
+                </div>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Ambiente</span>
+                <h2>Requisitos técnicos</h2>
+
+                <ul class="requirement-list">
+                    <li>Python instalado no ambiente local.</li>
+                    <li>Ambiente virtual configurado com as bibliotecas do projeto.</li>
+                    <li>FastAPI para execução da aplicação web.</li>
+                    <li>SQLite para armazenamento local de usuários, preferências e histórico.</li>
+                    <li>Navegador atualizado, preferencialmente Google Chrome ou Microsoft Edge.</li>
+                    <li>Permissão de leitura e escrita na pasta do projeto.</li>
+                </ul>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Arquivos</span>
+                <h2>Formatos aceitos</h2>
+
+                <ul class="requirement-list">
+                    <li>Planilhas Excel no formato <strong>.xlsx</strong>.</li>
+                    <li>Planilhas Excel no formato <strong>.xlsm</strong>.</li>
+                    <li>Planilhas Excel no formato <strong>.xls</strong>.</li>
+                    <li>Relatórios gerados em <strong>Excel, CSV ou PDF</strong>.</li>
+                    <li>Diagnóstico de qualidade disponível em <strong>PDF Executivo ou CSV Técnico</strong>.</li>
+                </ul>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Fluxo recomendado</span>
+                <h2>Como usar corretamente</h2>
+
+                <div class="requirement-steps">
+                    <div>
+                        <span>01</span>
+                        <p>Enviar a planilha Excel.</p>
+                    </div>
+
+                    <div>
+                        <span>02</span>
+                        <p>Selecionar a aba ou processar todas as abas.</p>
+                    </div>
+
+                    <div>
+                        <span>03</span>
+                        <p>Escolher o modo de tratamento dos dados.</p>
+                    </div>
+
+                    <div>
+                        <span>04</span>
+                        <p>Escolher o formato do relatório principal.</p>
+                    </div>
+
+                    <div>
+                        <span>05</span>
+                        <p>Salvar a configuração.</p>
+                    </div>
+
+                    <div>
+                        <span>06</span>
+                        <p>Executar o pipeline.</p>
+                    </div>
+
+                    <div>
+                        <span>07</span>
+                        <p>Baixar o relatório gerado.</p>
+                    </div>
+
+                    <div>
+                        <span>08</span>
+                        <p>Analisar a qualidade dos dados, se necessário.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Funcionalidades</span>
+                <h2>Recursos disponíveis</h2>
+
+                <ul class="requirement-list">
+                    <li>Login de usuários.</li>
+                    <li>Perfil profissional personalizado.</li>
+                    <li>Upload seguro de arquivos por usuário.</li>
+                    <li>Listagem automática de abas da planilha.</li>
+                    <li>Execução do pipeline ETL.</li>
+                    <li>Histórico de execuções por usuário.</li>
+                    <li>Download de relatórios antigos.</li>
+                    <li>Preferências visuais para relatórios Excel.</li>
+                    <li>Dashboard de qualidade dos dados.</li>
+                    <li>PDF executivo de qualidade.</li>
+                    <li>CSV técnico de diagnóstico.</li>
+                    <li>Interpretação executiva automática para copiar e colar.</li>
+                </ul>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Qualidade dos dados</span>
+                <h2>Como interpretar a análise</h2>
+
+                <div class="quality-scale">
+                    <div class="quality-scale-item success">
+                        <strong>Excelente</strong>
+                        <span>90% ou mais</span>
+                        <p>Base com alto nível de confiabilidade.</p>
+                    </div>
+
+                    <div class="quality-scale-item good">
+                        <strong>Boa</strong>
+                        <span>75% a 89%</span>
+                        <p>Base utilizável, com poucos pontos de atenção.</p>
+                    </div>
+
+                    <div class="quality-scale-item warning">
+                        <strong>Atenção</strong>
+                        <span>50% a 74%</span>
+                        <p>Base precisa de revisão antes do uso oficial.</p>
+                    </div>
+
+                    <div class="quality-scale-item critical">
+                        <strong>Crítica</strong>
+                        <span>Abaixo de 50%</span>
+                        <p>Base exige correção antes de análises ou decisões.</p>
+                    </div>
+                </div>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Cuidados</span>
+                <h2>Boas práticas com planilhas</h2>
+
+                <ul class="requirement-list">
+                    <li>Evite células mescladas no cabeçalho.</li>
+                    <li>Use nomes de colunas claros e objetivos.</li>
+                    <li>Não deixe linhas totalmente vazias no meio da base.</li>
+                    <li>Evite cabeçalhos duplicados.</li>
+                    <li>Padronize datas, telefones, CPF, e-mails e textos importantes.</li>
+                    <li>Antes de executar, confira se a aba correta foi selecionada.</li>
+                    <li>Para bases grandes, prefira gerar relatório em Excel ou CSV.</li>
+                </ul>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Segurança</span>
+                <h2>Controle por usuário</h2>
+
+                <p>
+                    Cada usuário possui sua própria área de upload, histórico e relatórios.
+                    O sistema impede que um usuário acesse arquivos de outro perfil.
+                </p>
+
+                <div class="requirement-highlight warning">
+                    <strong>Atenção</strong>
+                    <p>
+                        Não compartilhe login e senha. Cada execução fica vinculada ao usuário logado
+                        e ao histórico individual de processamento.
+                    </p>
+                </div>
+            </article>
+
+            <article class="requirement-card">
+                <span class="section-kicker">Limitações</span>
+                <h2>O que observar</h2>
+
+                <ul class="requirement-list">
+                    <li>O sistema depende da estrutura da planilha enviada.</li>
+                    <li>Arquivos muito desorganizados podem gerar diagnóstico limitado.</li>
+                    <li>Relatórios PDF são indicados para resumo executivo, não para bases muito grandes.</li>
+                    <li>O CSV técnico é recomendado para análises detalhadas em Excel ou BI.</li>
+                    <li>A análise de qualidade deve ser usada como apoio, não como substituição da revisão humana.</li>
+                </ul>
+            </article>
+
+            <article class="requirement-card requirement-main">
+                <span class="section-kicker">Versão atual</span>
+                <h2>Recursos desta versão</h2>
+
+                <div class="version-grid">
+                    <div>
+                        <strong>ETL</strong>
+                        <p>Upload, tratamento, validação e geração de relatórios.</p>
+                    </div>
+
+                    <div>
+                        <strong>Relatórios</strong>
+                        <p>Excel, CSV, PDF e confirmação antes do download.</p>
+                    </div>
+
+                    <div>
+                        <strong>Histórico</strong>
+                        <p>Jobs separados por usuário, com status e download.</p>
+                    </div>
+
+                    <div>
+                        <strong>Qualidade</strong>
+                        <p>Dashboard, PDF executivo, CSV técnico e resumo automático.</p>
+                    </div>
+                </div>
+            </article>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

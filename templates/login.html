@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Painel ETL</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body>
+
+    <main class="page login-page">
+
+        <section class="login-card">
+            <div>
+                <p class="eyebrow">Acesso Restrito</p>
+                <h1>Painel ETL</h1>
+                <p class="subtitle">
+                    Entre com seu usuário para acessar o sistema de tratamento de planilhas.
+                </p>
+            </div>
+
+            {% if erro %}
+            <div class="alert-error">
+                {{ erro }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="/login" class="config-form">
+                <label>
+                    E-mail
+                    <input type="email" name="email" placeholder="admin@etl.local" required>
+                </label>
+
+                <label>
+                    Senha
+                    <input type="password" name="senha" placeholder="Digite sua senha" required>
+                </label>
+
+                <button type="submit" class="btn btn-primary">
+                    Entrar
+                </button>
+
+                <a href="/cadastro" class="btn btn-secondary">
+                    Criar novo perfil
+                </a>
+            </form>
+        </section>
+
+    </main>
+
+</body>
+
+</html>

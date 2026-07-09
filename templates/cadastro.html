@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Criar perfil - Painel ETL</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body>
+
+    <main class="page login-page">
+
+        <section class="login-card">
+            <div>
+                <p class="eyebrow">Novo acesso</p>
+                <h1>Criar perfil</h1>
+                <p class="subtitle">
+                    Crie seu perfil para usar o sistema com configurações próprias.
+                </p>
+            </div>
+
+            {% if erro %}
+            <div class="alert-error">
+                {{ erro }}
+            </div>
+            {% endif %}
+
+            {% if sucesso %}
+            <div class="alert-success">
+                {{ sucesso }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="/cadastro" class="config-form">
+                <label>
+                    Nome completo
+                    <input type="text" name="nome" placeholder="Seu nome" required>
+                </label>
+
+                <label>
+                    E-mail
+                    <input type="email" name="email" placeholder="seu.email@empresa.com" required>
+                </label>
+
+                <label>
+                    Senha
+                    <input type="password" name="senha" placeholder="Mínimo de 6 caracteres" required>
+                </label>
+
+                <button type="submit" class="btn btn-primary">
+                    Criar perfil
+                </button>
+
+                <a href="/login" class="btn btn-secondary">
+                    Voltar para login
+                </a>
+            </form>
+        </section>
+
+    </main>
+
+</body>
+
+</html>

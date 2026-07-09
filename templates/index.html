@@ -1,0 +1,3460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SENAI Data Hub</title>
+
+    <link rel="stylesheet" href="/static/css/style.css?v=9">
+</head>
+
+<body>
+
+    <main class="page app-shell">
+
+        <!-- =====================================================
+             TOPO DO SISTEMA
+        ====================================================== -->
+
+        <section class="user-bar app-topbar">
+            <div class="brand-area">
+                <div class="brand-mark">
+                    SD
+                </div>
+
+                <div>
+                    <strong>SENAI Data Hub</strong>
+                    <span>Automação ETL • Relatórios • Governança de dados</span>
+                </div>
+            </div>
+
+            <div class="user-actions">
+
+                <button type="button" class="nav-pill active" data-panel="dashboardPanel">
+                    Dashboard
+                </button>
+
+                <button type="button" class="nav-pill" data-panel="formatacaoPanel">
+                    Formatação
+                </button>
+
+                <button type="button" class="nav-pill" data-panel="qualidadePanel">
+                    Qualidade
+                </button>
+
+                <button type="button" class="nav-pill" data-panel="perfilPanel">
+                    Perfil
+                </button>
+
+                <button type="button" class="nav-pill" data-panel="historicoPanel">
+                    Histórico
+                </button>
+
+                <button type="button" class="nav-pill" data-panel="configuracoesPanel">
+                    Configurações
+                </button>
+
+                <a href="/requisitos" class="btn btn-secondary">
+                    Requisitos
+                </a>
+
+                {% if admin %}
+                <a href="/cadastro" class="btn btn-secondary">
+                    Criar usuário
+                </a>
+                {% endif %}
+
+                <a href="/logout" class="btn btn-secondary">
+                    Sair
+                </a>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             HERO PROFISSIONAL
+        ====================================================== -->
+
+        <section class="hero data-hero">
+            <div class="hero-content">
+                <p class="eyebrow">SENAI DATA OPERATIONS</p>
+
+                <h1>SENAI Data Hub</h1>
+
+                <p class="subtitle">
+                    Plataforma local para upload, tratamento, validação e geração de relatórios profissionais em
+                    Excel, CSV e PDF.
+                </p>
+
+                <div class="hero-actions">
+                    <button type="button" class="btn btn-primary" data-panel-button="dashboardPanel">
+                        Executar pipeline
+                    </button>
+
+                    <button type="button" class="btn btn-secondary" data-panel-button="formatacaoPanel">
+                        Configurar relatório
+                    </button>
+                </div>
+            </div>
+
+            <div class="hero-card professional-card">
+                <span class="status-dot"></span>
+                <div>
+                    <strong>Sistema ativo</strong>
+                    <p>
+                        Usuário:
+                        <span id="heroUsuarioNome">
+                            {{ perfil_usuario.nome_completo if perfil_usuario.nome_completo else usuario.nome }}
+                        </span>
+                        • Perfil: {{ usuario.perfil }}
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =====================================================
+             PAINEL: DASHBOARD
+        ====================================================== -->
+
+        <section id="dashboardPanel" class="app-panel active-panel">
+
+            <section class="workspace-grid">
+
+                <article class="actions-card workspace-main-card">
+                    <div class="section-heading">
+                        <div>
+                            <span class="section-kicker">Pipeline</span>
+                            <h2>Configurar origem dos dados</h2>
+                            <p>
+                                Envie uma planilha Excel e defina como o sistema deve tratar e gerar o relatório.
+                            </p>
+                        </div>
+
+                        <span class="section-badge">
+                            Etapa 01
+                        </span>
+                    </div>
+
+                    <form id="formConfig" class="config-form">
+
+                        <div class="upload-box premium-upload">
+                            <div class="upload-info">
+                                <div class="upload-icon">📄</div>
+
+                                <div>
+                                    <strong>Enviar arquivo Excel</strong>
+                                    <p>Arquivos aceitos: .xlsx, .xlsm ou .xls.</p>
+                                </div>
+                            </div>
+
+                            <label class="upload-label">
+                                Escolher arquivo
+                                <input type="file" id="arquivoExcel" accept=".xlsx,.xlsm,.xls" hidden>
+                            </label>
+
+                            <p id="nomeArquivoSelecionado" class="upload-file-name">
+                                Nenhum arquivo selecionado
+                            </p>
+
+                            <button type="button" id="btnUpload" class="btn btn-secondary btn-upload">
+                                Enviar Arquivo
+                            </button>
+                        </div>
+
+                        <label>
+                            Caminho do arquivo Excel
+                            <input type="text" id="caminhoArquivo" name="caminho_arquivo"
+                                value="{{ config_runtime.caminho_arquivo }}"
+                                placeholder="O caminho será preenchido automaticamente após o upload" required readonly>
+                        </label>
+
+                        <div class="form-row">
+                            <label>
+                                Aba da planilha
+                                <select id="abaOrigem" name="aba_origem" required>
+                                    <option value="__TODAS_ABAS__" {% if config_runtime.aba_origem=="__TODAS_ABAS__"
+                                        %}selected{% endif %}>
+                                        Todas as abas do arquivo
+                                    </option>
+
+                                    {% if abas_disponiveis %}
+                                    {% for aba in abas_disponiveis %}
+                                    <option value="{{ aba }}" {% if aba==config_runtime.aba_origem %}selected{% endif
+                                        %}>
+                                        {{ aba }}
+                                    </option>
+                                    {% endfor %}
+                                    {% else %}
+                                    {% if config_runtime.aba_origem and config_runtime.aba_origem != "__TODAS_ABAS__" %}
+                                    <option value="{{ config_runtime.aba_origem }}">
+                                        {{ config_runtime.aba_origem }}
+                                    </option>
+                                    {% endif %}
+                                    {% endif %}
+                                </select>
+                            </label>
+
+                            <label>
+                                Formato do relatório
+                                <select id="formatoRelatorio" name="formato_relatorio" required>
+                                    <option value="excel" {% if config_runtime.formato_relatorio=="excel" %}selected{%
+                                        endif %}>
+                                        Excel (.xlsx)
+                                    </option>
+
+                                    <option value="csv" {% if config_runtime.formato_relatorio=="csv" %}selected{% endif
+                                        %}>
+                                        CSV (.csv)
+                                    </option>
+
+                                    <option value="pdf" {% if config_runtime.formato_relatorio=="pdf" %}selected{% endif
+                                        %}>
+                                        PDF (.pdf)
+                                    </option>
+                                </select>
+                            </label>
+
+                            <label>
+                                Modo de tratamento
+                                <select id="modoTratamento" name="modo_tratamento" required>
+                                    <option value="automatico" {% if config_runtime.modo_tratamento=="automatico"
+                                        %}selected{% endif %}>
+                                        Detectar automaticamente
+                                    </option>
+
+                                    <option value="generico" {% if config_runtime.modo_tratamento=="generico"
+                                        %}selected{% endif %}>
+                                        Genérico
+                                    </option>
+
+                                    <option value="worldskills" {% if config_runtime.modo_tratamento=="worldskills"
+                                        %}selected{% endif %}>
+                                        WorldSkills / Inscrições
+                                    </option>
+
+                                    <option value="financeiro" {% if config_runtime.modo_tratamento=="financeiro"
+                                        %}selected{% endif %}>
+                                        Financeiro / Bancário
+                                    </option>
+
+                                    <option value="patrimonio" {% if config_runtime.modo_tratamento=="patrimonio"
+                                        %}selected{% endif %}>
+                                        Patrimônio / Equipamentos
+                                    </option>
+
+                                    <option value="pessoas" {% if config_runtime.modo_tratamento=="pessoas" %}selected{%
+                                        endif %}>
+                                        Pessoas / Competidores
+                                    </option>
+
+                                    <option value="controle_competidores" {% if
+                                        config_runtime.modo_tratamento=="controle_competidores" %}selected{% endif %}>
+                                        Controle de Competidores
+                                    </option>
+
+                                    <option value="historico_resultados" {% if
+                                        config_runtime.modo_tratamento=="historico_resultados" %}selected{% endif %}>
+                                        Histórico / Resultados
+                                    </option>
+
+                                    <option value="resultados_modalidade" {% if
+                                        config_runtime.modo_tratamento=="resultados_modalidade" %}selected{% endif %}>
+                                        Resultados por Modalidade
+                                    </option>
+
+                                    <option value="checklist_infraestrutura" {% if
+                                        config_runtime.modo_tratamento=="checklist_infraestrutura" %}selected{% endif
+                                        %}>
+                                        Checklist / Infraestrutura
+                                    </option>
+
+                                    <option value="calendario" {% if config_runtime.modo_tratamento=="calendario"
+                                        %}selected{% endif %}>
+                                        Calendário / Cronograma
+                                    </option>
+
+                                    <option value="relatorio_pdf" {% if config_runtime.modo_tratamento=="relatorio_pdf"
+                                        %}selected{% endif %}>
+                                        Relatório extraído de PDF
+                                    </option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="buttons">
+                            <button type="button" id="btnListarAbas" class="btn btn-secondary">
+                                Buscar Abas
+                            </button>
+
+                            <button type="submit" class="btn btn-secondary">
+                                Salvar Configuração
+                            </button>
+
+                            <button type="button" id="btnExecutar" class="btn btn-primary">
+                                Executar Pipeline
+                            </button>
+                        </div>
+
+                    </form>
+                </article>
+
+                <aside class="side-stack">
+
+                    <article class="mini-profile-card">
+                        <div class="avatar-preview" id="miniAvatarPreview">
+                            {{ perfil_usuario.icone if perfil_usuario.icone else "U" }}
+                        </div>
+
+                        <div>
+                            <strong id="miniPerfilNome">
+                                {{ perfil_usuario.nome_completo if perfil_usuario.nome_completo else usuario.nome }}
+                            </strong>
+                            <p id="miniPerfilEmail">
+                                {{ perfil_usuario.email_profissional if perfil_usuario.email_profissional else
+                                usuario.email }}
+                            </p>
+                            <span id="miniPerfilArea">
+                                {{ perfil_usuario.area if perfil_usuario.area else usuario.perfil }}
+                            </span>
+                        </div>
+                    </article>
+
+                    <article class="status-summary-card">
+                        <span class="section-kicker">Operação</span>
+                        <h3>Status do pipeline</h3>
+
+                        <div class="status-left compact-status">
+                            <span id="statusIndicador" class="status-indicator status-waiting"></span>
+
+                            <div>
+                                <strong id="statusTitulo">
+                                    {{ status.status_ultima_execucao }}
+                                </strong>
+
+                                <p id="statusMensagem">
+                                    {{ status.mensagem_status }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <button type="button" class="status-link full-link" id="btnBaixarRelatorioPrincipal">
+                            Baixar relatório
+                        </button>
+                    </article>
+
+                    <article class="admin-tools-card">
+                        <span class="section-kicker">Ferramentas</span>
+                        <h3>Ações rápidas</h3>
+
+                        <button type="button" id="btnLimparPerfil" class="btn btn-secondary full-button">
+                            Limpar Meu Perfil
+                        </button>
+
+                        <button type="button" id="btnAtualizarPagina" class="btn btn-secondary full-button">
+                            Atualizar Página
+                        </button>
+
+                        {% if admin %}
+                        <button type="button" id="btnReiniciarLog" class="btn btn-danger full-button">
+                            Reiniciar Log
+                        </button>
+                        {% endif %}
+                    </article>
+
+                </aside>
+
+            </section>
+
+            <section class="grid">
+
+                <article class="metric-card">
+                    <p>Última execução</p>
+                    <strong id="cardUltimaExecucao">{{ status.ultima_execucao }}</strong>
+                </article>
+
+                <article class="metric-card">
+                    <p>Linhas lidas</p>
+                    <strong id="cardLinhasLidas">{{ status.linhas_lidas }}</strong>
+                </article>
+
+                <article class="metric-card success">
+                    <p>Linhas tratadas</p>
+                    <strong id="cardLinhasTratadas">{{ status.linhas_tratadas }}</strong>
+                </article>
+
+                <article class="metric-card warning">
+                    <p>Linhas com erro</p>
+                    <strong id="cardLinhasErro">{{ status.linhas_com_erro }}</strong>
+                </article>
+
+            </section>
+
+            <section class="info-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Workflow</span>
+                        <h2>Fluxo do pipeline</h2>
+                    </div>
+                </div>
+
+                <div class="steps">
+                    <div class="step">
+                        <span>01</span>
+                        <div>
+                            <strong>Extract</strong>
+                            <p>Lê a planilha enviada pelo usuário.</p>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <span>02</span>
+                        <div>
+                            <strong>Transform</strong>
+                            <p>Limpa e padroniza nomes, datas, telefones e campos.</p>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <span>03</span>
+                        <div>
+                            <strong>Validate</strong>
+                            <p>Separa dados válidos, erros e diagnóstico.</p>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <span>04</span>
+                        <div>
+                            <strong>Report</strong>
+                            <p>Gera relatório em Excel, CSV ou PDF.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </section>
+
+
+        <!-- =====================================================
+     PAINEL: QUALIDADE DOS DADOS
+====================================================== -->
+
+        <section id="qualidadePanel" class="app-panel">
+
+            <section class="actions-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Data Quality</span>
+                        <h2>Dashboard de qualidade dos dados</h2>
+                        <p>
+                            Visualize a qualidade geral da base processada, campos vazios, erros e colunas que precisam
+                            de revisão.
+                        </p>
+                    </div>
+
+                    <div class="quality-actions-panel">
+                        <button type="button" id="btnAtualizarQualidade" class="btn btn-primary">
+                            Analisar qualidade agora
+                        </button>
+
+                        <div class="quality-download-box">
+                            <label>
+                                Formato do relatório de qualidade
+                                <select id="formatoRelatorioQualidade">
+                                    <option value="pdf" selected>PDF Executivo</option>
+                                    <option value="csv">CSV Técnico</option>
+                                </select>
+                            </label>
+
+                            <button type="button" id="btnBaixarRelatorioQualidade" class="btn btn-secondary">
+                                Baixar relatório de qualidade
+                            </button>
+                        </div>
+
+                        <span class="section-badge" id="qualidadeBadgeStatus">
+                            Aguardando dados
+                        </span>
+                    </div>
+                </div>
+
+                <div class="quality-hero-card">
+                    <div>
+                        <span class="section-kicker">Qualidade geral</span>
+                        <h3 id="qualidadeClassificacao">Sem dados</h3>
+                        <p id="qualidadeMensagem">
+                            Execute o pipeline para visualizar a análise de qualidade.
+                        </p>
+                    </div>
+
+                    <div class="quality-score">
+                        <strong id="qualidadePercentual">0%</strong>
+                        <span>Índice da base</span>
+                    </div>
+                </div>
+
+                <div class="quality-kpi-grid">
+                    <article class="quality-kpi-card">
+                        <span>Linhas lidas</span>
+                        <strong id="qualidadeLinhasLidas">0</strong>
+                    </article>
+
+                    <article class="quality-kpi-card success">
+                        <span>Linhas tratadas</span>
+                        <strong id="qualidadeLinhasTratadas">0</strong>
+                    </article>
+
+                    <article class="quality-kpi-card warning">
+                        <span>Linhas com erro</span>
+                        <strong id="qualidadeLinhasErro">0</strong>
+                    </article>
+
+                    <article class="quality-kpi-card">
+                        <span>Colunas analisadas</span>
+                        <strong id="qualidadeColunasAnalisadas">0</strong>
+                    </article>
+                </div>
+
+                <div class="quality-grid">
+                    <article class="quality-list-card">
+                        <div class="quality-list-header">
+                            <div>
+                                <strong>Colunas com mais campos vazios</strong>
+                                <p>Priorize essas colunas na revisão da base.</p>
+                            </div>
+                        </div>
+
+                        <div id="listaColunasVazias" class="quality-list">
+                            <p class="quality-empty">Nenhum dado carregado.</p>
+                        </div>
+                    </article>
+
+                    <article class="quality-list-card">
+                        <div class="quality-list-header">
+                            <div>
+                                <strong>Colunas mais completas</strong>
+                                <p>Campos com melhor preenchimento na base.</p>
+                            </div>
+                        </div>
+
+                        <div id="listaColunasCompletas" class="quality-list">
+                            <p class="quality-empty">Nenhum dado carregado.</p>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="quality-alerts-card">
+                    <div class="quality-list-header">
+                        <div>
+                            <strong>Alertas da qualidade</strong>
+                            <p>Resumo automático dos pontos de atenção da base.</p>
+                        </div>
+                    </div>
+
+
+                    <div id="listaAlertasQualidade" class="quality-alert-list">
+                        <p class="quality-empty">Nenhum alerta carregado.</p>
+                    </div>
+                </div>
+
+                <div class="quality-executive-card">
+                    <div class="quality-list-header">
+                        <div>
+                            <strong>Interpretação executiva da qualidade</strong>
+                            <p>
+                                Gere um texto explicativo para copiar em e-mails, relatórios, despachos ou
+                                apresentações.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="executive-summary-body">
+                        <textarea id="textoResumoExecutivoQualidade" readonly
+                            placeholder="Clique em Gerar interpretação executiva para criar o resumo automático da qualidade dos dados."></textarea>
+
+                        <div class="executive-summary-actions">
+                            <button type="button" id="btnGerarResumoExecutivo" class="btn btn-primary">
+                                Gerar interpretação executiva
+                            </button>
+
+                            <button type="button" id="btnCopiarResumoExecutivo" class="btn btn-secondary">
+                                Copiar resumo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </section>
+
+
+
+
+        <!-- =====================================================
+             PAINEL: FORMATAÇÃO DA PLANILHA
+        ====================================================== -->
+
+        <section id="formatacaoPanel" class="app-panel">
+
+            <section class="actions-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Relatórios</span>
+                        <h2>Preferências de formatação da planilha</h2>
+                        <p>
+                            Configure como o relatório deve ser visualmente formatado. As preferências agora serão
+                            salvas no banco de dados por usuário.
+                        </p>
+                    </div>
+
+                    <span class="section-badge">
+                        Banco ativo
+                    </span>
+                </div>
+
+                <div class="settings-layout">
+
+                    <article class="settings-card">
+                        <h3>Modo de formatação</h3>
+
+                        <div class="choice-grid">
+                            <label class="choice-card">
+                                <input type="radio" name="modo_formatacao" value="simples" {% if
+                                    preferencias_excel.modo_formatacao=="simples" %}checked{% endif %}>
+                                <span>
+                                    <strong>Modo simples</strong>
+                                    <small>Usa uma formatação profissional automática.</small>
+                                </span>
+                            </label>
+
+                            <label class="choice-card">
+                                <input type="radio" name="modo_formatacao" value="avancado" {% if
+                                    preferencias_excel.modo_formatacao=="avancado" %}checked{% endif %}>
+                                <span>
+                                    <strong>Modo avançado</strong>
+                                    <small>Permite escolher alinhamento, texto, números e datas.</small>
+                                </span>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Alinhamento das células</h3>
+
+                        <div class="form-row">
+                            <label>
+                                Textos
+                                <select id="prefAlinhamentoTexto">
+                                    <option value="left" {% if preferencias_excel.alinhamento_texto=="left" %}selected{%
+                                        endif %}>Esquerda</option>
+                                    <option value="center" {% if preferencias_excel.alinhamento_texto=="center"
+                                        %}selected{% endif %}>Centro</option>
+                                    <option value="right" {% if preferencias_excel.alinhamento_texto=="right"
+                                        %}selected{% endif %}>Direita</option>
+                                </select>
+                            </label>
+
+                            <label>
+                                Números
+                                <select id="prefAlinhamentoNumero">
+                                    <option value="right" {% if preferencias_excel.alinhamento_numero=="right"
+                                        %}selected{% endif %}>Direita</option>
+                                    <option value="center" {% if preferencias_excel.alinhamento_numero=="center"
+                                        %}selected{% endif %}>Centro</option>
+                                    <option value="left" {% if preferencias_excel.alinhamento_numero=="left"
+                                        %}selected{% endif %}>Esquerda</option>
+                                </select>
+                            </label>
+
+                            <label>
+                                Datas
+                                <select id="prefAlinhamentoData">
+                                    <option value="center" {% if preferencias_excel.alinhamento_data=="center"
+                                        %}selected{% endif %}>Centro</option>
+                                    <option value="left" {% if preferencias_excel.alinhamento_data=="left" %}selected{%
+                                        endif %}>Esquerda</option>
+                                    <option value="right" {% if preferencias_excel.alinhamento_data=="right"
+                                        %}selected{% endif %}>Direita</option>
+                                </select>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Recursos do Excel</h3>
+
+                        <div class="toggle-grid">
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefFormatarTexto" {% if preferencias_excel.formatar_texto==1
+                                    %}checked{% endif %}>
+                                <span>Formatar textos</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefFormatarNumeros" {% if
+                                    preferencias_excel.formatar_numeros==1 %}checked{% endif %}>
+                                <span>Formatar números</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefFormatarDatas" {% if preferencias_excel.formatar_datas==1
+                                    %}checked{% endif %}>
+                                <span>Formatar datas</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefQuebrarTexto" {% if preferencias_excel.quebrar_texto==1
+                                    %}checked{% endif %}>
+                                <span>Quebrar texto automaticamente</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefAjustarColunas" {% if
+                                    preferencias_excel.ajustar_colunas==1 %}checked{% endif %}>
+                                <span>Ajustar largura das colunas</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefCongelarCabecalho" {% if
+                                    preferencias_excel.congelar_cabecalho==1 %}checked{% endif %}>
+                                <span>Congelar cabeçalho</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefAplicarFiltros" {% if
+                                    preferencias_excel.aplicar_filtros==1 %}checked{% endif %}>
+                                <span>Aplicar filtros</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="prefCoresTipoDado" {% if
+                                    preferencias_excel.cores_tipo_dado==1 %}checked{% endif %}>
+                                <span>Cores por tipo de dado</span>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Tema visual do relatório</h3>
+
+                        <div class="theme-grid">
+                            <label class="theme-card theme-blue">
+                                <input type="radio" name="tema_relatorio" value="senai_azul" {% if
+                                    preferencias_excel.tema_relatorio=="senai_azul" %}checked{% endif %}>
+                                <span>Azul SENAI</span>
+                            </label>
+
+                            <label class="theme-card theme-red">
+                                <input type="radio" name="tema_relatorio" value="senai_vermelho" {% if
+                                    preferencias_excel.tema_relatorio=="senai_vermelho" %}checked{% endif %}>
+                                <span>Vermelho SENAI</span>
+                            </label>
+
+                            <label class="theme-card theme-dark">
+                                <input type="radio" name="tema_relatorio" value="executivo" {% if
+                                    preferencias_excel.tema_relatorio=="executivo" %}checked{% endif %}>
+                                <span>Executivo</span>
+                            </label>
+                        </div>
+                    </article>
+
+                </div>
+
+                <div class="buttons">
+                    <button type="button" id="btnSalvarPreferenciasVisuais" class="btn btn-primary">
+                        Salvar preferências
+                    </button>
+
+                    <button type="button" class="btn btn-secondary" data-panel-button="dashboardPanel">
+                        Voltar ao dashboard
+                    </button>
+                </div>
+            </section>
+
+        </section>
+
+        <!-- =====================================================
+             PAINEL: PERFIL
+        ====================================================== -->
+
+        <section id="perfilPanel" class="app-panel">
+
+            <section class="actions-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Usuário</span>
+                        <h2>Perfil profissional</h2>
+                        <p>
+                            Personalize suas informações de trabalho. Os dados agora serão salvos no banco de dados.
+                        </p>
+                    </div>
+
+                    <span class="section-badge">
+                        Banco ativo
+                    </span>
+                </div>
+
+                <div class="profile-layout">
+
+                    <article class="profile-avatar-card">
+                        <div class="large-avatar" id="perfilAvatarPreview">
+                            {{ perfil_usuario.icone if perfil_usuario.icone else "U" }}
+                        </div>
+
+                        <h3 id="perfilTituloNome">
+                            {{ perfil_usuario.nome_completo if perfil_usuario.nome_completo else usuario.nome }}
+                        </h3>
+
+                        <p id="perfilTituloEmail">
+                            {{ perfil_usuario.email_profissional if perfil_usuario.email_profissional else usuario.email
+                            }}
+                        </p>
+
+                        <label>
+                            Ícone / iniciais
+                            <input type="text" id="perfilIcone" maxlength="2"
+                                value="{{ perfil_usuario.icone if perfil_usuario.icone else '' }}" placeholder="Ex: EM">
+                        </label>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Dados do perfil</h3>
+
+                        <div class="form-row">
+                            <label>
+                                Nome completo
+                                <input type="text" id="perfilNomeCompleto"
+                                    value="{{ perfil_usuario.nome_completo if perfil_usuario.nome_completo else usuario.nome }}"
+                                    placeholder="Digite seu nome completo">
+                            </label>
+
+                            <label>
+                                E-mail
+                                <input type="email" id="perfilEmail"
+                                    value="{{ perfil_usuario.email_profissional if perfil_usuario.email_profissional else usuario.email }}"
+                                    placeholder="Digite seu e-mail">
+                            </label>
+
+                            <label>
+                                Área / setor
+                                <input type="text" id="perfilArea" value="{{ perfil_usuario.area }}"
+                                    placeholder="Ex: NPE, WorldSkills, TI, Educação">
+                            </label>
+                        </div>
+
+                        <div class="form-row">
+                            <label>
+                                Cargo / função
+                                <input type="text" id="perfilCargo" value="{{ perfil_usuario.cargo }}"
+                                    placeholder="Ex: Coordenador, Instrutor, Analista">
+                            </label>
+
+                            <label>
+                                Unidade
+                                <input type="text" id="perfilUnidade" value="{{ perfil_usuario.unidade }}"
+                                    placeholder="Ex: SENAI Santo Amaro">
+                            </label>
+
+                            <label>
+                                Preferência de interface
+                                <select id="perfilTemaInterface">
+                                    <option value="corporativo" {% if perfil_usuario.tema_interface=="corporativo"
+                                        %}selected{% endif %}>
+                                        Corporativo premium
+                                    </option>
+                                    <option value="claro" {% if perfil_usuario.tema_interface=="claro" %}selected{%
+                                        endif %}>
+                                        Claro
+                                    </option>
+                                    <option value="escuro" {% if perfil_usuario.tema_interface=="escuro" %}selected{%
+                                        endif %}>
+                                        Escuro
+                                    </option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="buttons">
+                            <button type="button" id="btnSalvarPerfilVisual" class="btn btn-primary">
+                                Salvar perfil
+                            </button>
+
+                            <button type="button" class="btn btn-secondary" data-panel-button="dashboardPanel">
+                                Voltar ao dashboard
+                            </button>
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+        </section>
+
+        <!-- =====================================================
+             PAINEL: HISTÓRICO
+        ====================================================== -->
+
+        <section id="historicoPanel" class="app-panel">
+
+            <section class="actions-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Jobs</span>
+                        <h2>Histórico de execuções</h2>
+                        <p>
+                            Consulte os relatórios já processados no seu perfil. Cada execução gera um job separado,
+                            com métricas, status e link de download.
+                        </p>
+                    </div>
+
+                    <div class="history-actions">
+                        <button type="button" id="btnAtualizarHistorico" class="btn btn-secondary">
+                            Atualizar histórico
+                        </button>
+
+                        <button type="button" id="btnLimparHistorico" class="btn btn-danger">
+                            Limpar histórico
+                        </button>
+
+                        <span class="section-badge" id="badgeTotalJobs">
+                            0 jobs
+                        </span>
+                    </div>
+                </div>
+
+                <div class="history-kpi-grid">
+                    <article class="history-kpi-card">
+                        <span>Total de execuções</span>
+                        <strong id="histTotalExecucoes">0</strong>
+                    </article>
+
+                    <article class="history-kpi-card">
+                        <span>Concluídas</span>
+                        <strong id="histConcluidas">0</strong>
+                    </article>
+
+                    <article class="history-kpi-card">
+                        <span>Com erro</span>
+                        <strong id="histComErro">0</strong>
+                    </article>
+
+                    <article class="history-kpi-card">
+                        <span>Linhas tratadas</span>
+                        <strong id="histLinhasTratadas">0</strong>
+                    </article>
+                </div>
+
+                <div class="history-table-card">
+                    <div class="history-table-header">
+                        <div>
+                            <strong>Relatórios gerados</strong>
+                            <p>Lista das últimas execuções do pipeline.</p>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Arquivo</th>
+                                    <th>Tratamento</th>
+                                    <th>Formato</th>
+                                    <th>Lidas</th>
+                                    <th>Tratadas</th>
+                                    <th>Erros</th>
+                                    <th>Status</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="corpoTabelaHistorico">
+                                <tr>
+                                    <td colspan="9" class="empty-table">
+                                        Carregando histórico...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </section>
+
+        <!-- =====================================================
+     PAINEL: CONFIGURAÇÕES GERAIS
+====================================================== -->
+
+        <section id="configuracoesPanel" class="app-panel">
+
+            <section class="actions-card">
+                <div class="section-heading">
+                    <div>
+                        <span class="section-kicker">Preferências</span>
+                        <h2>Configurações gerais do sistema</h2>
+                        <p>
+                            Defina comportamentos padrão da interface. Essas configurações ficam salvas neste navegador.
+                        </p>
+                    </div>
+
+                    <span class="section-badge">
+                        Preferências locais
+                    </span>
+                </div>
+
+                <div class="settings-layout">
+
+                    <article class="settings-card">
+                        <h3>Padrões do pipeline</h3>
+
+                        <div class="form-row">
+                            <label>
+                                Formato padrão do relatório
+                                <select id="configFormatoPadrao">
+                                    <option value="excel">Excel (.xlsx)</option>
+                                    <option value="csv">CSV (.csv)</option>
+                                    <option value="pdf">PDF (.pdf)</option>
+                                </select>
+                            </label>
+
+                            <label>
+                                Modo padrão de tratamento
+                                <select id="configModoTratamentoPadrao">
+                                    <option value="automatico">Detectar automaticamente</option>
+                                    <option value="generico">Genérico</option>
+                                    <option value="worldskills">WorldSkills / Inscrições</option>
+                                    <option value="financeiro">Financeiro / Bancário</option>
+                                    <option value="patrimonio">Patrimônio / Equipamentos</option>
+                                    <option value="pessoas">Pessoas / Competidores</option>
+                                    <option value="controle_competidores">Controle de Competidores</option>
+                                    <option value="historico_resultados">Histórico / Resultados</option>
+                                    <option value="resultados_modalidade">Resultados por Modalidade</option>
+                                    <option value="checklist_infraestrutura">Checklist / Infraestrutura</option>
+                                    <option value="calendario">Calendário / Cronograma</option>
+                                    <option value="relatorio_pdf">Relatório extraído de PDF</option>
+                                </select>
+                            </label>
+
+                            <label>
+                                Formato padrão da qualidade
+                                <select id="configFormatoQualidadePadrao">
+                                    <option value="pdf">PDF Executivo</option>
+                                    <option value="csv">CSV Técnico</option>
+                                </select>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Comportamento da interface</h3>
+
+                        <div class="toggle-grid">
+                            <label class="toggle-card">
+                                <input type="checkbox" id="configConfirmarDownload">
+                                <span>Confirmar antes de baixar relatório</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="configHistoricoAutomatico">
+                                <span>Carregar histórico automaticamente</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="configOrientacaoQualidade">
+                                <span>Mostrar orientação ao abrir Qualidade</span>
+                            </label>
+
+                            <label class="toggle-card">
+                                <input type="checkbox" id="configAplicarPadroesAoAbrir">
+                                <span>Aplicar padrões ao abrir o sistema</span>
+                            </label>
+                        </div>
+                    </article>
+
+                    <article class="settings-card">
+                        <h3>Resumo das configurações</h3>
+
+                        <div class="config-summary-grid">
+                            <div>
+                                <span>Relatório padrão</span>
+                                <strong id="resumoConfigFormato">Excel</strong>
+                            </div>
+
+                            <div>
+                                <span>Tratamento padrão</span>
+                                <strong id="resumoConfigTratamento">Automático</strong>
+                            </div>
+
+                            <div>
+                                <span>Qualidade padrão</span>
+                                <strong id="resumoConfigQualidade">PDF Executivo</strong>
+                            </div>
+
+                            <div>
+                                <span>Confirmação download</span>
+                                <strong id="resumoConfigDownload">Ativa</strong>
+                            </div>
+                        </div>
+                    </article>
+
+                </div>
+
+                <div class="buttons">
+                    <button type="button" id="btnSalvarConfiguracoesGerais" class="btn btn-primary">
+                        Salvar configurações gerais
+                    </button>
+
+                    <button type="button" id="btnRestaurarConfiguracoesGerais" class="btn btn-secondary">
+                        Restaurar padrão
+                    </button>
+
+                    <button type="button" class="btn btn-secondary" data-panel-button="dashboardPanel">
+                        Voltar ao dashboard
+                    </button>
+                </div>
+            </section>
+
+        </section>
+
+
+
+        <p id="mensagem" class="message"></p>
+
+    </main>
+
+    <!-- =====================================================
+         MODAL DE CONFIRMAÇÃO DO DOWNLOAD
+    ====================================================== -->
+
+    <div id="modalConfirmarDownload" class="download-modal-overlay" aria-hidden="true">
+        <div class="download-modal-card" role="dialog" aria-modal="true" aria-labelledby="modalDownloadTitulo">
+
+            <div class="download-modal-header">
+                <div>
+                    <span class="section-kicker">Confirmação</span>
+                    <h2 id="modalDownloadTitulo">Confirmar download do relatório</h2>
+                    <p>
+                        Confira as configurações que serão consideradas para o relatório antes de baixar.
+                    </p>
+                </div>
+
+                <button type="button" id="btnFecharModalDownload" class="download-modal-close">
+                    ×
+                </button>
+            </div>
+
+            <div class="download-modal-alert">
+                <strong>Atenção:</strong>
+                o relatório baixado reflete a configuração aplicada na geração do arquivo. Para mudar visual,
+                alinhamento ou tema, salve as preferências e execute o pipeline novamente.
+            </div>
+
+            <div class="download-config-grid">
+                <div>
+                    <span>Arquivo</span>
+                    <strong id="modalArquivo">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Formato</span>
+                    <strong id="modalFormato">EXCEL</strong>
+                </div>
+
+                <div>
+                    <span>Modo de tratamento</span>
+                    <strong id="modalTratamento">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Modo de formatação</span>
+                    <strong id="modalModoFormatacao">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Tema visual</span>
+                    <strong id="modalTema">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Textos</span>
+                    <strong id="modalAlinhamentoTexto">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Números</span>
+                    <strong id="modalAlinhamentoNumero">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Datas</span>
+                    <strong id="modalAlinhamentoData">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Filtros</span>
+                    <strong id="modalFiltros">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Congelar cabeçalho</span>
+                    <strong id="modalCongelar">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Ajustar colunas</span>
+                    <strong id="modalAjustarColunas">Não informado</strong>
+                </div>
+
+                <div>
+                    <span>Cores por tipo de dado</span>
+                    <strong id="modalCores">Não informado</strong>
+                </div>
+            </div>
+
+            <div class="download-modal-actions">
+                <button type="button" id="btnCancelarDownload" class="btn btn-secondary">
+                    Cancelar
+                </button>
+
+                <button type="button" id="btnConfirmarDownload" class="btn btn-primary">
+                    Confirmar download
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- =====================================================
+     MODAL DE DETALHES DO JOB
+====================================================== -->
+
+    <div id="modalDetalhesJob" class="download-modal-overlay" aria-hidden="true">
+        <div class="download-modal-card job-details-modal" role="dialog" aria-modal="true"
+            aria-labelledby="modalDetalhesJobTitulo">
+
+            <div class="download-modal-header">
+                <div>
+                    <span class="section-kicker">Histórico</span>
+                    <h2 id="modalDetalhesJobTitulo">Detalhes da execução</h2>
+                    <p>
+                        Consulte as informações técnicas e executivas do processamento selecionado.
+                    </p>
+                </div>
+
+                <button type="button" id="btnFecharModalDetalhesJob" class="download-modal-close">
+                    ×
+                </button>
+            </div>
+
+            <div class="job-details-content">
+
+                <div class="job-details-summary">
+                    <div>
+                        <span>Arquivo</span>
+                        <strong id="detalheJobArquivo">Não informado</strong>
+                    </div>
+
+                    <div>
+                        <span>Status</span>
+                        <strong id="detalheJobStatus">Não informado</strong>
+                    </div>
+
+                    <div>
+                        <span>Data</span>
+                        <strong id="detalheJobData">Não informado</strong>
+                    </div>
+
+                    <div>
+                        <span>Formato</span>
+                        <strong id="detalheJobFormato">Não informado</strong>
+                    </div>
+                </div>
+
+                <div class="job-details-kpi-grid">
+                    <article>
+                        <span>Linhas lidas</span>
+                        <strong id="detalheJobLinhasLidas">0</strong>
+                    </article>
+
+                    <article>
+                        <span>Linhas tratadas</span>
+                        <strong id="detalheJobLinhasTratadas">0</strong>
+                    </article>
+
+                    <article>
+                        <span>Linhas com erro</span>
+                        <strong id="detalheJobLinhasErro">0</strong>
+                    </article>
+
+                    <article>
+                        <span>Qualidade</span>
+                        <strong id="detalheJobQualidade">0%</strong>
+                    </article>
+                </div>
+
+                <div class="job-details-note">
+                    <strong id="detalheJobClassificacao">Sem classificação</strong>
+                    <p id="detalheJobMensagem">
+                        Nenhum detalhe carregado.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="download-modal-actions">
+                <button type="button" id="btnFecharDetalhesJobRodape" class="btn btn-secondary">
+                    Fechar
+                </button>
+
+                <button type="button" id="btnBaixarJobDetalhes" class="btn btn-primary">
+                    Baixar relatório deste job
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+
+
+    <script type="application/json"
+        id="nomeArquivoOriginalInicial">{{ (config_runtime.nome_arquivo_original or "") | tojson }}</script>
+
+    <script>
+        const botaoExecutar = document.getElementById("btnExecutar");
+        const botaoListarAbas = document.getElementById("btnListarAbas");
+        const formConfig = document.getElementById("formConfig");
+        const mensagem = document.getElementById("mensagem");
+
+        const caminhoArquivo = document.getElementById("caminhoArquivo");
+        const abaOrigem = document.getElementById("abaOrigem");
+        const modoTratamento = document.getElementById("modoTratamento");
+        const formatoRelatorio = document.getElementById("formatoRelatorio");
+
+        const arquivoExcel = document.getElementById("arquivoExcel");
+        const botaoUpload = document.getElementById("btnUpload");
+        const nomeArquivoSelecionado = document.getElementById("nomeArquivoSelecionado");
+
+        const cardUltimaExecucao = document.getElementById("cardUltimaExecucao");
+        const cardLinhasLidas = document.getElementById("cardLinhasLidas");
+        const cardLinhasTratadas = document.getElementById("cardLinhasTratadas");
+        const cardLinhasErro = document.getElementById("cardLinhasErro");
+
+        const statusIndicador = document.getElementById("statusIndicador");
+        const statusTitulo = document.getElementById("statusTitulo");
+        const statusMensagem = document.getElementById("statusMensagem");
+
+        const botaoReiniciarLog = document.getElementById("btnReiniciarLog");
+        const botaoAtualizarPagina = document.getElementById("btnAtualizarPagina");
+        const botaoLimparPerfil = document.getElementById("btnLimparPerfil");
+
+        const btnSalvarPreferenciasVisuais = document.getElementById("btnSalvarPreferenciasVisuais");
+        const btnSalvarPerfilVisual = document.getElementById("btnSalvarPerfilVisual");
+
+        const perfilIcone = document.getElementById("perfilIcone");
+        const perfilAvatarPreview = document.getElementById("perfilAvatarPreview");
+        const miniAvatarPreview = document.getElementById("miniAvatarPreview");
+
+        const perfilNomeCompleto = document.getElementById("perfilNomeCompleto");
+        const perfilEmail = document.getElementById("perfilEmail");
+        const perfilArea = document.getElementById("perfilArea");
+        const perfilCargo = document.getElementById("perfilCargo");
+        const perfilUnidade = document.getElementById("perfilUnidade");
+        const perfilTemaInterface = document.getElementById("perfilTemaInterface");
+
+        const perfilTituloNome = document.getElementById("perfilTituloNome");
+        const perfilTituloEmail = document.getElementById("perfilTituloEmail");
+        const miniPerfilNome = document.getElementById("miniPerfilNome");
+        const miniPerfilEmail = document.getElementById("miniPerfilEmail");
+        const miniPerfilArea = document.getElementById("miniPerfilArea");
+        const heroUsuarioNome = document.getElementById("heroUsuarioNome");
+
+        const botaoAtualizarHistorico = document.getElementById("btnAtualizarHistorico");
+        const corpoTabelaHistorico = document.getElementById("corpoTabelaHistorico");
+        const botaoLimparHistorico = document.getElementById("btnLimparHistorico");
+
+        const badgeTotalJobs = document.getElementById("badgeTotalJobs");
+        const histTotalExecucoes = document.getElementById("histTotalExecucoes");
+        const histConcluidas = document.getElementById("histConcluidas");
+        const histComErro = document.getElementById("histComErro");
+        const histLinhasTratadas = document.getElementById("histLinhasTratadas");
+
+        const btnBaixarRelatorioPrincipal = document.getElementById("btnBaixarRelatorioPrincipal");
+
+        const configFormatoPadrao = document.getElementById("configFormatoPadrao");
+        const configModoTratamentoPadrao = document.getElementById("configModoTratamentoPadrao");
+        const configFormatoQualidadePadrao = document.getElementById("configFormatoQualidadePadrao");
+        const configConfirmarDownload = document.getElementById("configConfirmarDownload");
+        const configHistoricoAutomatico = document.getElementById("configHistoricoAutomatico");
+        const configOrientacaoQualidade = document.getElementById("configOrientacaoQualidade");
+        const configAplicarPadroesAoAbrir = document.getElementById("configAplicarPadroesAoAbrir");
+
+        const btnSalvarConfiguracoesGerais = document.getElementById("btnSalvarConfiguracoesGerais");
+        const btnRestaurarConfiguracoesGerais = document.getElementById("btnRestaurarConfiguracoesGerais");
+
+        const resumoConfigFormato = document.getElementById("resumoConfigFormato");
+        const resumoConfigTratamento = document.getElementById("resumoConfigTratamento");
+        const resumoConfigQualidade = document.getElementById("resumoConfigQualidade");
+        const resumoConfigDownload = document.getElementById("resumoConfigDownload");
+
+        const btnAtualizarQualidade = document.getElementById("btnAtualizarQualidade");
+        const btnBaixarRelatorioQualidade = document.getElementById("btnBaixarRelatorioQualidade");
+        const formatoRelatorioQualidade = document.getElementById("formatoRelatorioQualidade");
+        const qualidadeBadgeStatus = document.getElementById("qualidadeBadgeStatus");
+        const qualidadeClassificacao = document.getElementById("qualidadeClassificacao");
+        const qualidadeMensagem = document.getElementById("qualidadeMensagem");
+        const qualidadePercentual = document.getElementById("qualidadePercentual");
+        const qualidadeLinhasLidas = document.getElementById("qualidadeLinhasLidas");
+        const qualidadeLinhasTratadas = document.getElementById("qualidadeLinhasTratadas");
+        const qualidadeLinhasErro = document.getElementById("qualidadeLinhasErro");
+        const qualidadeColunasAnalisadas = document.getElementById("qualidadeColunasAnalisadas");
+        const listaColunasVazias = document.getElementById("listaColunasVazias");
+        const listaColunasCompletas = document.getElementById("listaColunasCompletas");
+        const listaAlertasQualidade = document.getElementById("listaAlertasQualidade");
+        const textoResumoExecutivoQualidade = document.getElementById("textoResumoExecutivoQualidade");
+        const btnGerarResumoExecutivo = document.getElementById("btnGerarResumoExecutivo");
+        const btnCopiarResumoExecutivo = document.getElementById("btnCopiarResumoExecutivo");
+
+        let ultimoDashboardQualidade = null;
+
+        const modalConfirmarDownload = document.getElementById("modalConfirmarDownload");
+        const btnFecharModalDownload = document.getElementById("btnFecharModalDownload");
+        const btnCancelarDownload = document.getElementById("btnCancelarDownload");
+        const btnConfirmarDownload = document.getElementById("btnConfirmarDownload");
+
+        const modalDetalhesJob = document.getElementById("modalDetalhesJob");
+        const btnFecharModalDetalhesJob = document.getElementById("btnFecharModalDetalhesJob");
+        const btnFecharDetalhesJobRodape = document.getElementById("btnFecharDetalhesJobRodape");
+        const btnBaixarJobDetalhes = document.getElementById("btnBaixarJobDetalhes");
+
+        const detalheJobArquivo = document.getElementById("detalheJobArquivo");
+        const detalheJobStatus = document.getElementById("detalheJobStatus");
+        const detalheJobData = document.getElementById("detalheJobData");
+        const detalheJobFormato = document.getElementById("detalheJobFormato");
+        const detalheJobLinhasLidas = document.getElementById("detalheJobLinhasLidas");
+        const detalheJobLinhasTratadas = document.getElementById("detalheJobLinhasTratadas");
+        const detalheJobLinhasErro = document.getElementById("detalheJobLinhasErro");
+        const detalheJobQualidade = document.getElementById("detalheJobQualidade");
+        const detalheJobClassificacao = document.getElementById("detalheJobClassificacao");
+        const detalheJobMensagem = document.getElementById("detalheJobMensagem");
+
+        let urlDownloadJobDetalhes = "";
+        let jobIdDetalhesAtual = "";
+
+        const modalArquivo = document.getElementById("modalArquivo");
+        const modalFormato = document.getElementById("modalFormato");
+        const modalTratamento = document.getElementById("modalTratamento");
+        const modalModoFormatacao = document.getElementById("modalModoFormatacao");
+        const modalTema = document.getElementById("modalTema");
+        const modalAlinhamentoTexto = document.getElementById("modalAlinhamentoTexto");
+        const modalAlinhamentoNumero = document.getElementById("modalAlinhamentoNumero");
+        const modalAlinhamentoData = document.getElementById("modalAlinhamentoData");
+        const modalFiltros = document.getElementById("modalFiltros");
+        const modalCongelar = document.getElementById("modalCongelar");
+        const modalAjustarColunas = document.getElementById("modalAjustarColunas");
+        const modalCores = document.getElementById("modalCores");
+
+        let nomeArquivoOriginal = "";
+        let urlDownloadPendente = "";
+        let jobIdDownloadPendente = "";
+
+        try {
+            const elementoNomeArquivo = document.getElementById("nomeArquivoOriginalInicial");
+            nomeArquivoOriginal = JSON.parse(elementoNomeArquivo.textContent || "\"\"");
+        } catch (erro) {
+            nomeArquivoOriginal = "";
+        }
+
+        function escaparHtml(valor) {
+            return String(valor ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function trocarPainel(panelId) {
+            const paineis = document.querySelectorAll(".app-panel");
+            const botoes = document.querySelectorAll(".nav-pill");
+
+            paineis.forEach((painel) => {
+                painel.classList.remove("active-panel");
+            });
+
+            botoes.forEach((botao) => {
+                botao.classList.remove("active");
+            });
+
+            const painelSelecionado = document.getElementById(panelId);
+
+            if (painelSelecionado) {
+                painelSelecionado.classList.add("active-panel");
+            }
+
+            document.querySelectorAll(`[data-panel="${panelId}"]`).forEach((botao) => {
+                botao.classList.add("active");
+            });
+
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        }
+
+        function atualizarStatus(tipo, titulo, texto) {
+            if (statusTitulo) {
+                statusTitulo.innerText = titulo;
+            }
+
+            if (statusMensagem) {
+                statusMensagem.innerText = texto;
+            }
+
+            if (statusIndicador) {
+                statusIndicador.className = "status-indicator " + tipo;
+            }
+
+            if (mensagem) {
+                mensagem.innerText = texto;
+            }
+        }
+
+        function atualizarCards(dados) {
+            if (!dados) {
+                return;
+            }
+
+            if (cardUltimaExecucao) {
+                cardUltimaExecucao.innerText = dados.ultima_execucao || "Ainda não executado";
+            }
+
+            if (cardLinhasLidas) {
+                cardLinhasLidas.innerText = dados.linhas_lidas || 0;
+            }
+
+            if (cardLinhasTratadas) {
+                cardLinhasTratadas.innerText = dados.linhas_tratadas || 0;
+            }
+
+            if (cardLinhasErro) {
+                cardLinhasErro.innerText = dados.linhas_com_erro || 0;
+            }
+        }
+
+        function preencherAbas(abas) {
+            if (!abaOrigem) {
+                return;
+            }
+
+            abaOrigem.innerHTML = "";
+
+            const optionTodas = document.createElement("option");
+            optionTodas.value = "__TODAS_ABAS__";
+            optionTodas.textContent = "Todas as abas do arquivo";
+            abaOrigem.appendChild(optionTodas);
+
+            if (Array.isArray(abas)) {
+                abas.forEach((aba) => {
+                    const option = document.createElement("option");
+                    option.value = aba;
+                    option.textContent = aba;
+                    abaOrigem.appendChild(option);
+                });
+            }
+        }
+
+        function obterValorRadio(nomeCampo, valorPadrao) {
+            const selecionado = document.querySelector(`input[name="${nomeCampo}"]:checked`);
+
+            if (!selecionado) {
+                return valorPadrao;
+            }
+
+            return selecionado.value;
+        }
+
+        function valorCheckbox(elemento) {
+            if (!elemento) {
+                return "0";
+            }
+
+            return elemento.checked ? "1" : "0";
+        }
+
+        async function salvarConfiguracaoAtual() {
+            const formData = new FormData();
+
+            formData.append("caminho_arquivo", caminhoArquivo ? caminhoArquivo.value : "");
+            formData.append("aba_origem", abaOrigem ? abaOrigem.value : "__TODAS_ABAS__");
+            formData.append("modo_tratamento", modoTratamento ? modoTratamento.value : "automatico");
+            formData.append("nome_arquivo_original", nomeArquivoOriginal || "");
+            formData.append("formato_relatorio", formatoRelatorio ? formatoRelatorio.value : "excel");
+
+            const resposta = await fetch("/salvar-configuracao", {
+                method: "POST",
+                body: formData
+            });
+
+            return await resposta.json();
+        }
+
+        function formatarDataHistorico(valor) {
+            if (!valor) {
+                return "Não informado";
+            }
+
+            try {
+                const data = new Date(valor);
+
+                if (Number.isNaN(data.getTime())) {
+                    return valor;
+                }
+
+                return data.toLocaleString("pt-BR");
+            } catch (erro) {
+                return valor;
+            }
+        }
+
+        function formatarNumeroHistorico(valor) {
+            const numero = Number(valor || 0);
+            return numero.toLocaleString("pt-BR");
+        }
+
+        function statusClasseHistorico(status) {
+            const texto = String(status || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+
+            if (texto.includes("concluido")) {
+                return "status-chip success-chip";
+            }
+
+            if (texto.includes("erro")) {
+                return "status-chip error-chip";
+            }
+
+            if (texto.includes("processando")) {
+                return "status-chip warning-chip";
+            }
+
+            return "status-chip neutral-chip";
+        }
+
+        function atualizarIndicadoresHistorico(jobs) {
+            const total = jobs.length;
+
+            const concluidas = jobs.filter((job) => {
+                const status = String(job.status || "")
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "");
+
+                return status.includes("concluido");
+            }).length;
+
+            const comErro = jobs.filter((job) => {
+                const status = String(job.status || "").toLowerCase();
+                return status.includes("erro");
+            }).length;
+
+            const linhasTratadas = jobs.reduce((totalAtual, job) => {
+                return totalAtual + Number(job.linhas_tratadas || 0);
+            }, 0);
+
+            if (badgeTotalJobs) {
+                badgeTotalJobs.innerText = `${total} jobs`;
+            }
+
+            if (histTotalExecucoes) {
+                histTotalExecucoes.innerText = formatarNumeroHistorico(total);
+            }
+
+            if (histConcluidas) {
+                histConcluidas.innerText = formatarNumeroHistorico(concluidas);
+            }
+
+            if (histComErro) {
+                histComErro.innerText = formatarNumeroHistorico(comErro);
+            }
+
+            if (histLinhasTratadas) {
+                histLinhasTratadas.innerText = formatarNumeroHistorico(linhasTratadas);
+            }
+        }
+
+        function renderizarHistorico(jobs) {
+            if (!corpoTabelaHistorico) {
+                return;
+            }
+
+            corpoTabelaHistorico.innerHTML = "";
+
+            if (!jobs || jobs.length === 0) {
+                corpoTabelaHistorico.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="empty-table">
+                            Nenhuma execução encontrada para este usuário.
+                        </td>
+                    </tr>
+                `;
+
+                atualizarIndicadoresHistorico([]);
+                return;
+            }
+
+            atualizarIndicadoresHistorico(jobs);
+
+            jobs.forEach((job) => {
+                const linha = document.createElement("tr");
+
+                const statusJob = String(job.status || "")
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "");
+                const podeBaixar = job.caminho_relatorio && (
+                    statusJob.includes("concluido")
+                );
+                const jobIdSeguro = encodeURIComponent(job.job_id || "");
+
+                const botaoDownload = podeBaixar
+                    ? `
+                        <div class="history-action-group">
+                            <button type="button" class="table-action btn-detail-job" data-job-id="${jobIdSeguro}">
+                                Detalhes
+                            </button>
+
+                            <button type="button" class="table-action btn-download-job" data-job-id="${jobIdSeguro}" data-download-url="/baixar-relatorio-job/${jobIdSeguro}">
+                                Baixar
+                            </button>
+                        </div>
+                    `
+                    : `
+                        <div class="history-action-group">
+                            <button type="button" class="table-action btn-detail-job" data-job-id="${jobIdSeguro}">
+                                Detalhes
+                            </button>
+
+                            <span class="table-action disabled-action">Indisponível</span>
+                        </div>
+                    `;
+
+                linha.innerHTML = `
+                    <td>
+                        <strong>${escaparHtml(formatarDataHistorico(job.criado_em))}</strong>
+                    </td>
+
+                    <td class="file-name-cell">
+                        <strong>${escaparHtml(job.nome_arquivo_original || "Arquivo não informado")}</strong>
+                        <small>Aba: ${escaparHtml(job.aba_origem || "Não informado")}</small>
+                    </td>
+
+                    <td>
+                        ${escaparHtml(job.modo_tratamento || "Não informado")}
+                    </td>
+
+                    <td class="center-cell">
+                        ${escaparHtml(String(job.formato_relatorio || "excel").toUpperCase())}
+                    </td>
+
+                    <td class="numeric-cell">
+                        ${escaparHtml(formatarNumeroHistorico(job.linhas_lidas))}
+                    </td>
+
+                    <td class="numeric-cell">
+                        ${escaparHtml(formatarNumeroHistorico(job.linhas_tratadas))}
+                    </td>
+
+                    <td class="numeric-cell">
+                        ${escaparHtml(formatarNumeroHistorico(job.linhas_com_erro))}
+                    </td>
+
+                    <td class="center-cell">
+                        <span class="${statusClasseHistorico(job.status)}">
+                            ${escaparHtml(job.status || "Não informado")}
+                        </span>
+                    </td>
+
+                    <td class="center-cell">
+                        ${botaoDownload}
+                    </td>
+                `;
+
+                corpoTabelaHistorico.appendChild(linha);
+            });
+
+
+            document.querySelectorAll(".btn-detail-job").forEach((botao) => {
+                botao.addEventListener("click", () => {
+                    const jobId = botao.dataset.jobId || "";
+                    carregarDetalhesJob(jobId);
+                });
+            });
+
+
+
+            document.querySelectorAll(".btn-download-job").forEach((botao) => {
+                botao.addEventListener("click", () => {
+                    const jobId = botao.dataset.jobId || "";
+                    const urlDownload = botao.dataset.downloadUrl || "";
+
+                    const configuracoes = carregarConfiguracoesGerais();
+
+                    if (configuracoes.confirmarDownload) {
+                        abrirConfirmacaoDownload(urlDownload, jobId);
+                    } else {
+                        window.location.href = urlDownload;
+                    }
+                });
+            });
+        }
+
+        async function carregarHistoricoJobs() {
+            if (!corpoTabelaHistorico) {
+                return;
+            }
+
+            corpoTabelaHistorico.innerHTML = `
+                <tr>
+                    <td colspan="9" class="empty-table">
+                        Carregando histórico...
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const resposta = await fetch("/listar-meus-jobs", {
+                    method: "GET"
+                });
+
+                const dados = await resposta.json();
+
+                if (dados.status === "sucesso") {
+                    renderizarHistorico(dados.jobs || []);
+                } else {
+                    corpoTabelaHistorico.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="empty-table">
+                                ${escaparHtml(dados.mensagem || "Erro ao carregar histórico.")}
+                            </td>
+                        </tr>
+                    `;
+                }
+
+            } catch (erro) {
+                corpoTabelaHistorico.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="empty-table">
+                            Erro ao carregar histórico. Verifique o terminal.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+
+        function abrirModalDetalhesJob() {
+            if (!modalDetalhesJob) {
+                return;
+            }
+
+            modalDetalhesJob.classList.add("active");
+            modalDetalhesJob.setAttribute("aria-hidden", "false");
+        }
+
+        function fecharModalDetalhesJob() {
+            if (!modalDetalhesJob) {
+                return;
+            }
+
+            modalDetalhesJob.classList.remove("active");
+            modalDetalhesJob.setAttribute("aria-hidden", "true");
+
+            urlDownloadJobDetalhes = "";
+            jobIdDetalhesAtual = "";
+        }
+
+        function preencherDetalhesJob(job, dashboard) {
+            if (!job) {
+                return;
+            }
+
+            const qualidade = dashboard && dashboard.existe
+                ? Number(dashboard.qualidade_percentual || 0)
+                : 0;
+
+            if (detalheJobArquivo) {
+                detalheJobArquivo.innerText = job.nome_arquivo_original || "Arquivo não informado";
+            }
+
+            if (detalheJobStatus) {
+                detalheJobStatus.innerText = job.status || "Não informado";
+            }
+
+            if (detalheJobData) {
+                detalheJobData.innerText = formatarDataHistorico(job.criado_em);
+            }
+
+            if (detalheJobFormato) {
+                detalheJobFormato.innerText = String(job.formato_relatorio || "excel").toUpperCase();
+            }
+
+            if (detalheJobLinhasLidas) {
+                detalheJobLinhasLidas.innerText = formatarNumeroHistorico(job.linhas_lidas);
+            }
+
+            if (detalheJobLinhasTratadas) {
+                detalheJobLinhasTratadas.innerText = formatarNumeroHistorico(job.linhas_tratadas);
+            }
+
+            if (detalheJobLinhasErro) {
+                detalheJobLinhasErro.innerText = formatarNumeroHistorico(job.linhas_com_erro);
+            }
+
+            if (detalheJobQualidade) {
+                detalheJobQualidade.innerText = `${qualidade.toLocaleString("pt-BR")}%`;
+                detalheJobQualidade.className = classeQualidade(qualidade);
+            }
+
+            if (detalheJobClassificacao) {
+                detalheJobClassificacao.innerText = dashboard && dashboard.existe
+                    ? dashboard.classificacao || "Sem classificação"
+                    : "Sem diagnóstico";
+            }
+
+            if (detalheJobMensagem) {
+                detalheJobMensagem.innerText = dashboard && dashboard.existe
+                    ? dashboard.mensagem || "Detalhes carregados com sucesso."
+                    : "Este job não possui diagnóstico de qualidade disponível.";
+            }
+
+            jobIdDetalhesAtual = job.job_id || "";
+            urlDownloadJobDetalhes = `/baixar-relatorio-job/${encodeURIComponent(jobIdDetalhesAtual)}`;
+        }
+
+        async function carregarDetalhesJob(jobId) {
+            if (!jobId) {
+                atualizarStatus(
+                    "status-error",
+                    "Job inválido",
+                    "Não foi possível identificar o job selecionado."
+                );
+
+                return;
+            }
+
+            atualizarStatus(
+                "status-processing",
+                "Carregando detalhes",
+                "O sistema está carregando os detalhes da execução selecionada."
+            );
+
+            try {
+                const resposta = await fetch(`/detalhes-job/${encodeURIComponent(jobId)}`, {
+                    method: "GET"
+                });
+
+                const dados = await resposta.json();
+
+                if (dados.status === "sucesso") {
+                    preencherDetalhesJob(dados.job, dados.dashboard);
+                    abrirModalDetalhesJob();
+
+                    atualizarStatus(
+                        "status-success",
+                        "Detalhes carregados",
+                        dados.mensagem || "Detalhes do job carregados com sucesso."
+                    );
+                } else {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro nos detalhes",
+                        dados.mensagem || "Não foi possível carregar os detalhes do job."
+                    );
+                }
+
+            } catch (erro) {
+                atualizarStatus(
+                    "status-error",
+                    "Erro nos detalhes",
+                    "Não foi possível carregar os detalhes do job. Verifique o terminal."
+                );
+            }
+        }
+
+
+        function preencherModalDownload(configuracao) {
+            if (!configuracao) {
+                return;
+            }
+
+            modalArquivo.innerText = configuracao.nome_arquivo || "Não informado";
+            modalFormato.innerText = configuracao.formato_relatorio || "EXCEL";
+            modalTratamento.innerText = configuracao.modo_tratamento || "Não informado";
+            modalModoFormatacao.innerText = configuracao.modo_formatacao || "Não informado";
+            modalTema.innerText = configuracao.tema_relatorio_texto || "Não informado";
+            modalAlinhamentoTexto.innerText = configuracao.alinhamento_texto_texto || "Não informado";
+            modalAlinhamentoNumero.innerText = configuracao.alinhamento_numero_texto || "Não informado";
+            modalAlinhamentoData.innerText = configuracao.alinhamento_data_texto || "Não informado";
+            modalFiltros.innerText = configuracao.aplicar_filtros || "Não informado";
+            modalCongelar.innerText = configuracao.congelar_cabecalho || "Não informado";
+            modalAjustarColunas.innerText = configuracao.ajustar_colunas || "Não informado";
+            modalCores.innerText = configuracao.cores_tipo_dado || "Não informado";
+        }
+
+        function abrirModalDownload() {
+            if (!modalConfirmarDownload) {
+                return;
+            }
+
+            modalConfirmarDownload.classList.add("active");
+            modalConfirmarDownload.setAttribute("aria-hidden", "false");
+        }
+
+        function fecharModalDownload() {
+            if (!modalConfirmarDownload) {
+                return;
+            }
+
+            modalConfirmarDownload.classList.remove("active");
+            modalConfirmarDownload.setAttribute("aria-hidden", "true");
+
+            urlDownloadPendente = "";
+            jobIdDownloadPendente = "";
+        }
+
+        async function abrirConfirmacaoDownload(urlDownload, jobId = "") {
+            urlDownloadPendente = urlDownload || "/baixar-relatorio";
+            jobIdDownloadPendente = jobId || "";
+
+            atualizarStatus(
+                "status-processing",
+                "Preparando download",
+                "Carregando configuração do relatório antes do download."
+            );
+
+            try {
+                let urlConfiguracao = "/configuracao-download";
+
+                if (jobIdDownloadPendente) {
+                    urlConfiguracao += `?job_id=${encodeURIComponent(jobIdDownloadPendente)}`;
+                }
+
+                const resposta = await fetch(urlConfiguracao, {
+                    method: "GET"
+                });
+
+                const dados = await resposta.json();
+
+                if (dados.status === "sucesso") {
+                    preencherModalDownload(dados.configuracao);
+                    abrirModalDownload();
+
+                    atualizarStatus(
+                        "status-success",
+                        "Configuração carregada",
+                        "Confira a janela de confirmação antes de baixar."
+                    );
+                } else {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao preparar download",
+                        dados.mensagem || "Não foi possível carregar a configuração."
+                    );
+                }
+
+            } catch (erro) {
+                atualizarStatus(
+                    "status-error",
+                    "Erro ao preparar download",
+                    "Não foi possível carregar a configuração do relatório."
+                );
+            }
+        }
+
+
+        function classeQualidade(percentual) {
+            const valor = Number(percentual || 0);
+
+            if (valor >= 90) {
+                return "quality-good";
+            }
+
+            if (valor >= 75) {
+                return "quality-ok";
+            }
+
+            if (valor >= 50) {
+                return "quality-warning";
+            }
+
+            return "quality-critical";
+        }
+
+        function renderizarListaQualidade(container, itens, tipo) {
+            if (!container) {
+                return;
+            }
+
+            container.innerHTML = "";
+
+            if (!itens || itens.length === 0) {
+                container.innerHTML = `<p class="quality-empty">Nenhum item encontrado.</p>`;
+                return;
+            }
+
+            itens.forEach((item) => {
+                const elemento = document.createElement("div");
+                elemento.className = "quality-list-item";
+
+                const percentual = Number(item.percentual_preenchido || 0);
+                const vazios = Number(item.vazios || 0);
+
+                elemento.innerHTML = `
+            <div>
+                <strong>${escaparHtml(item.coluna || "Coluna não informada")}</strong>
+                <span>${escaparHtml(item.status || "Não informado")}</span>
+            </div>
+
+            <div class="quality-list-metric">
+                <strong>${percentual.toLocaleString("pt-BR")}%</strong>
+                <small>${vazios.toLocaleString("pt-BR")} vazios</small>
+            </div>
+        `;
+
+                container.appendChild(elemento);
+            });
+        }
+
+        function renderizarAlertasQualidade(alertas) {
+            if (!listaAlertasQualidade) {
+                return;
+            }
+
+            listaAlertasQualidade.innerHTML = "";
+
+            if (!alertas || alertas.length === 0) {
+                listaAlertasQualidade.innerHTML = `<p class="quality-empty">Nenhum alerta encontrado.</p>`;
+                return;
+            }
+
+            alertas.forEach((alerta) => {
+                const elemento = document.createElement("div");
+                elemento.className = `quality-alert-item ${escaparHtml(alerta.tipo || "atencao")}`;
+
+                elemento.innerHTML = `
+            <strong>${escaparHtml(alerta.titulo || "Alerta")}</strong>
+            <p>${escaparHtml(alerta.mensagem || "")}</p>
+        `;
+
+                listaAlertasQualidade.appendChild(elemento);
+            });
+        }
+
+        function renderizarDashboardQualidade(dashboard) {
+            ultimoDashboardQualidade = dashboard || null;
+            if (!dashboard || !dashboard.existe) {
+                if (qualidadeBadgeStatus) {
+                    qualidadeBadgeStatus.innerText = "Sem dados";
+                }
+
+                if (qualidadeClassificacao) {
+                    qualidadeClassificacao.innerText = "Sem dados";
+                    qualidadeClassificacao.className = "";
+                }
+
+                if (qualidadeMensagem) {
+                    qualidadeMensagem.innerText = dashboard ? dashboard.mensagem : "Execute o pipeline para visualizar a qualidade.";
+                }
+
+                if (qualidadePercentual) {
+                    qualidadePercentual.innerText = "0%";
+                }
+
+                renderizarListaQualidade(listaColunasVazias, [], "vazios");
+                renderizarListaQualidade(listaColunasCompletas, [], "completas");
+                renderizarAlertasQualidade([]);
+
+                return;
+            }
+
+            const percentual = Number(dashboard.qualidade_percentual || 0);
+            const classe = classeQualidade(percentual);
+
+            if (qualidadeBadgeStatus) {
+                qualidadeBadgeStatus.innerText = dashboard.arquivo || "Último job";
+            }
+
+            if (qualidadeClassificacao) {
+                qualidadeClassificacao.innerText = dashboard.classificacao || "Não informado";
+                qualidadeClassificacao.className = classe;
+            }
+
+            if (qualidadeMensagem) {
+                qualidadeMensagem.innerText = dashboard.mensagem || "Dashboard carregado com sucesso.";
+            }
+
+            if (qualidadePercentual) {
+                qualidadePercentual.innerText = `${percentual.toLocaleString("pt-BR")}%`;
+                qualidadePercentual.className = classe;
+            }
+
+            if (qualidadeLinhasLidas) {
+                qualidadeLinhasLidas.innerText = Number(dashboard.linhas_lidas || 0).toLocaleString("pt-BR");
+            }
+
+            if (qualidadeLinhasTratadas) {
+                qualidadeLinhasTratadas.innerText = Number(dashboard.linhas_tratadas || 0).toLocaleString("pt-BR");
+            }
+
+            if (qualidadeLinhasErro) {
+                qualidadeLinhasErro.innerText = Number(dashboard.linhas_com_erro || 0).toLocaleString("pt-BR");
+            }
+
+            if (qualidadeColunasAnalisadas) {
+                qualidadeColunasAnalisadas.innerText = Number(dashboard.colunas_analisadas || 0).toLocaleString("pt-BR");
+            }
+
+            renderizarListaQualidade(listaColunasVazias, dashboard.top_vazios || [], "vazios");
+            renderizarListaQualidade(listaColunasCompletas, dashboard.top_completas || [], "completas");
+            renderizarAlertasQualidade(dashboard.alertas || []);
+        }
+
+        async function carregarDashboardQualidade() {
+            atualizarStatus(
+                "status-processing",
+                "Carregando qualidade",
+                "O sistema está lendo o diagnóstico do último job."
+            );
+
+            try {
+                const resposta = await fetch("/dashboard-qualidade", {
+                    method: "GET"
+                });
+
+                const dados = await resposta.json();
+
+                if (dados.status === "sucesso") {
+                    renderizarDashboardQualidade(dados.dashboard);
+
+                    atualizarStatus(
+                        "status-success",
+                        "Qualidade carregada",
+                        dados.mensagem || "Dashboard de qualidade atualizado."
+                    );
+                } else {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro na qualidade",
+                        dados.mensagem || "Não foi possível carregar o dashboard."
+                    );
+                }
+
+            } catch (erro) {
+                atualizarStatus(
+                    "status-error",
+                    "Erro na qualidade",
+                    "Não foi possível carregar o dashboard de qualidade."
+                );
+            }
+        }
+
+
+        const CHAVE_CONFIG_GERAIS = "senai_data_hub_configuracoes_gerais";
+
+        function obterConfiguracoesPadrao() {
+            return {
+                formatoPadrao: "excel",
+                modoTratamentoPadrao: "automatico",
+                formatoQualidadePadrao: "pdf",
+                confirmarDownload: true,
+                historicoAutomatico: true,
+                orientacaoQualidade: true,
+                aplicarPadroesAoAbrir: false
+            };
+        }
+
+        function carregarConfiguracoesGerais() {
+            try {
+                const salvas = localStorage.getItem(CHAVE_CONFIG_GERAIS);
+
+                if (!salvas) {
+                    return obterConfiguracoesPadrao();
+                }
+
+                return {
+                    ...obterConfiguracoesPadrao(),
+                    ...JSON.parse(salvas)
+                };
+
+            } catch (erro) {
+                return obterConfiguracoesPadrao();
+            }
+        }
+
+        function salvarConfiguracoesGeraisLocal(configuracoes) {
+            try {
+                localStorage.setItem(
+                    CHAVE_CONFIG_GERAIS,
+                    JSON.stringify(configuracoes)
+                );
+            } catch (erro) {
+                atualizarStatus(
+                    "status-error",
+                    "Configurações não salvas",
+                    "O navegador bloqueou o armazenamento local das configurações."
+                );
+            }
+        }
+
+        function textoFormatoRelatorio(valor) {
+            const mapa = {
+                excel: "Excel",
+                csv: "CSV",
+                pdf: "PDF"
+            };
+
+            return mapa[valor] || valor || "Excel";
+        }
+
+        function textoFormatoQualidade(valor) {
+            const mapa = {
+                pdf: "PDF Executivo",
+                csv: "CSV Técnico"
+            };
+
+            return mapa[valor] || "PDF Executivo";
+        }
+
+        function textoModoTratamento(valor) {
+            const mapa = {
+                automatico: "Automático",
+                generico: "Genérico",
+                worldskills: "WorldSkills / Inscrições",
+                financeiro: "Financeiro / Bancário",
+                patrimonio: "Patrimônio / Equipamentos",
+                pessoas: "Pessoas / Competidores",
+                controle_competidores: "Controle de Competidores",
+                historico_resultados: "Histórico / Resultados",
+                resultados_modalidade: "Resultados por Modalidade",
+                checklist_infraestrutura: "Checklist / Infraestrutura",
+                calendario: "Calendário / Cronograma",
+                relatorio_pdf: "Relatório extraído de PDF"
+            };
+
+            return mapa[valor] || valor || "Automático";
+        }
+
+        function atualizarResumoConfiguracoes(configuracoes) {
+            if (resumoConfigFormato) {
+                resumoConfigFormato.innerText = textoFormatoRelatorio(configuracoes.formatoPadrao);
+            }
+
+            if (resumoConfigTratamento) {
+                resumoConfigTratamento.innerText = textoModoTratamento(configuracoes.modoTratamentoPadrao);
+            }
+
+            if (resumoConfigQualidade) {
+                resumoConfigQualidade.innerText = textoFormatoQualidade(configuracoes.formatoQualidadePadrao);
+            }
+
+            if (resumoConfigDownload) {
+                resumoConfigDownload.innerText = configuracoes.confirmarDownload ? "Ativa" : "Desativada";
+            }
+        }
+
+        function preencherTelaConfiguracoes(configuracoes) {
+            if (configFormatoPadrao) {
+                configFormatoPadrao.value = configuracoes.formatoPadrao;
+            }
+
+            if (configModoTratamentoPadrao) {
+                configModoTratamentoPadrao.value = configuracoes.modoTratamentoPadrao;
+            }
+
+            if (configFormatoQualidadePadrao) {
+                configFormatoQualidadePadrao.value = configuracoes.formatoQualidadePadrao;
+            }
+
+            if (configConfirmarDownload) {
+                configConfirmarDownload.checked = configuracoes.confirmarDownload;
+            }
+
+            if (configHistoricoAutomatico) {
+                configHistoricoAutomatico.checked = configuracoes.historicoAutomatico;
+            }
+
+            if (configOrientacaoQualidade) {
+                configOrientacaoQualidade.checked = configuracoes.orientacaoQualidade;
+            }
+
+            if (configAplicarPadroesAoAbrir) {
+                configAplicarPadroesAoAbrir.checked = configuracoes.aplicarPadroesAoAbrir;
+            }
+
+            atualizarResumoConfiguracoes(configuracoes);
+        }
+
+        function obterConfiguracoesDaTela() {
+            return {
+                formatoPadrao: configFormatoPadrao ? configFormatoPadrao.value : "excel",
+                modoTratamentoPadrao: configModoTratamentoPadrao ? configModoTratamentoPadrao.value : "automatico",
+                formatoQualidadePadrao: configFormatoQualidadePadrao ? configFormatoQualidadePadrao.value : "pdf",
+                confirmarDownload: configConfirmarDownload ? configConfirmarDownload.checked : true,
+                historicoAutomatico: configHistoricoAutomatico ? configHistoricoAutomatico.checked : true,
+                orientacaoQualidade: configOrientacaoQualidade ? configOrientacaoQualidade.checked : true,
+                aplicarPadroesAoAbrir: configAplicarPadroesAoAbrir ? configAplicarPadroesAoAbrir.checked : false
+            };
+        }
+
+        function aplicarConfiguracoesGeraisNaInterface() {
+            const configuracoes = carregarConfiguracoesGerais();
+
+            preencherTelaConfiguracoes(configuracoes);
+
+            if (configuracoes.aplicarPadroesAoAbrir) {
+                if (formatoRelatorio) {
+                    formatoRelatorio.value = configuracoes.formatoPadrao;
+                }
+
+                if (modoTratamento) {
+                    modoTratamento.value = configuracoes.modoTratamentoPadrao;
+                }
+
+                if (formatoRelatorioQualidade) {
+                    formatoRelatorioQualidade.value = configuracoes.formatoQualidadePadrao;
+                }
+            }
+        }
+
+
+        document.querySelectorAll("[data-panel]").forEach((botao) => {
+            botao.addEventListener("click", () => {
+                const painel = botao.dataset.panel;
+
+                trocarPainel(painel);
+
+                if (painel === "historicoPanel") {
+                    carregarHistoricoJobs();
+
+                }
+
+                if (painel === "qualidadePanel") {
+                    const configuracoes = carregarConfiguracoesGerais();
+
+                    if (configuracoes.orientacaoQualidade) {
+                        atualizarStatus(
+                            "status-waiting",
+                            "Qualidade aguardando análise",
+                            "Clique em Analisar qualidade agora para carregar o diagnóstico da base."
+                        );
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll("[data-panel-button]").forEach((botao) => {
+            botao.addEventListener("click", () => {
+                trocarPainel(botao.dataset.panelButton);
+            });
+        });
+
+        if (arquivoExcel) {
+            arquivoExcel.addEventListener("change", () => {
+                if (arquivoExcel.files.length) {
+                    nomeArquivoSelecionado.innerText = arquivoExcel.files[0].name;
+                } else {
+                    nomeArquivoSelecionado.innerText = "Nenhum arquivo selecionado";
+                }
+            });
+        }
+
+        if (botaoUpload) {
+            botaoUpload.addEventListener("click", async () => {
+                if (!arquivoExcel || !arquivoExcel.files.length) {
+                    atualizarStatus(
+                        "status-error",
+                        "Arquivo não selecionado",
+                        "Selecione um arquivo Excel antes de enviar."
+                    );
+                    return;
+                }
+
+                botaoUpload.disabled = true;
+                botaoUpload.innerText = "Enviando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Enviando arquivo",
+                    "Seu arquivo está sendo enviado e analisado."
+                );
+
+                const formData = new FormData();
+                formData.append("file", arquivoExcel.files[0]);
+
+                try {
+                    const resposta = await fetch("/upload-arquivo", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        caminhoArquivo.value = dados.caminho_arquivo;
+                        nomeArquivoOriginal = dados.nome_arquivo_original || arquivoExcel.files[0].name;
+
+                        preencherAbas(dados.abas);
+
+                        const salvar = await salvarConfiguracaoAtual();
+
+                        if (salvar.status !== "sucesso") {
+                            atualizarStatus(
+                                "status-error",
+                                "Arquivo enviado, mas configuração não foi salva",
+                                salvar.mensagem
+                            );
+                            return;
+                        }
+
+                        atualizarStatus(
+                            "status-success",
+                            "Arquivo carregado",
+                            "Arquivo enviado com sucesso. As abas foram carregadas e a configuração foi salva."
+                        );
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro no upload",
+                            dados.mensagem || "Não foi possível enviar o arquivo."
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro no upload",
+                        "Erro ao enviar arquivo. Verifique o terminal."
+                    );
+
+                } finally {
+                    botaoUpload.disabled = false;
+                    botaoUpload.innerText = "Enviar Arquivo";
+                }
+            });
+        }
+
+        if (botaoListarAbas) {
+            botaoListarAbas.addEventListener("click", async () => {
+                if (!caminhoArquivo || !caminhoArquivo.value) {
+                    atualizarStatus(
+                        "status-error",
+                        "Arquivo não informado",
+                        "Envie um arquivo Excel antes de buscar as abas."
+                    );
+                    return;
+                }
+
+                botaoListarAbas.disabled = true;
+                botaoListarAbas.innerText = "Buscando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Buscando abas",
+                    "O sistema está lendo as abas do arquivo informado."
+                );
+
+                const formData = new FormData();
+                formData.append("caminho_arquivo", caminhoArquivo.value);
+
+                try {
+                    const resposta = await fetch("/listar-abas", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        preencherAbas(dados.abas);
+
+                        atualizarStatus(
+                            "status-success",
+                            "Abas carregadas",
+                            "As abas da planilha foram carregadas com sucesso."
+                        );
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao buscar abas",
+                            dados.mensagem || "Não foi possível carregar as abas."
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao buscar abas",
+                        "Verifique se o arquivo foi enviado pelo sistema."
+                    );
+
+                } finally {
+                    botaoListarAbas.disabled = false;
+                    botaoListarAbas.innerText = "Buscar Abas";
+                }
+            });
+        }
+
+        if (formConfig) {
+            formConfig.addEventListener("submit", async (evento) => {
+                evento.preventDefault();
+
+                atualizarStatus(
+                    "status-processing",
+                    "Salvando configuração",
+                    "As configurações do pipeline estão sendo salvas."
+                );
+
+                try {
+                    const dados = await salvarConfiguracaoAtual();
+
+                    if (dados.status === "sucesso") {
+                        atualizarStatus(
+                            "status-success",
+                            "Configuração salva",
+                            dados.mensagem
+                        );
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao salvar",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao salvar",
+                        "Erro ao salvar configuração."
+                    );
+                }
+            });
+        }
+
+        if (botaoExecutar) {
+            botaoExecutar.addEventListener("click", async () => {
+                if (!caminhoArquivo || !caminhoArquivo.value) {
+                    atualizarStatus(
+                        "status-error",
+                        "Arquivo não informado",
+                        "Envie um arquivo Excel antes de executar o pipeline."
+                    );
+                    return;
+                }
+
+                botaoExecutar.disabled = true;
+                botaoExecutar.innerText = "Executando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Processando",
+                    "Seu relatório está sendo gerado."
+                );
+
+                try {
+                    const salvar = await salvarConfiguracaoAtual();
+
+                    if (salvar.status !== "sucesso") {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao salvar configuração",
+                            salvar.mensagem
+                        );
+                        return;
+                    }
+
+                    const resposta = await fetch("/executar-pipeline", {
+                        method: "POST"
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        atualizarCards(dados.dados);
+
+                        if (dados.dados && dados.dados.arquivo_relatorio_existe) {
+                            atualizarStatus(
+                                "status-success",
+                                "Concluído",
+                                dados.dados.mensagem_status || "Relatório concluído com sucesso."
+                            );
+
+                            carregarHistoricoJobs();
+                        } else {
+                            atualizarStatus(
+                                "status-error",
+                                "Relatório não encontrado",
+                                dados.dados ? dados.dados.mensagem_status : "O pipeline terminou, mas o relatório não foi localizado."
+                            );
+                        }
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro",
+                            dados.mensagem || "Erro ao executar pipeline."
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro",
+                        "Erro ao executar o pipeline. Verifique o terminal."
+                    );
+
+                } finally {
+                    botaoExecutar.disabled = false;
+                    botaoExecutar.innerText = "Executar Pipeline";
+                }
+            });
+        }
+
+        if (btnBaixarRelatorioPrincipal) {
+            btnBaixarRelatorioPrincipal.addEventListener("click", () => {
+                const configuracoes = carregarConfiguracoesGerais();
+
+                if (configuracoes.confirmarDownload) {
+                    abrirConfirmacaoDownload("/baixar-relatorio", "");
+                } else {
+                    window.location.href = "/baixar-relatorio";
+                }
+            });
+        }
+
+        if (btnFecharModalDownload) {
+            btnFecharModalDownload.addEventListener("click", () => {
+                fecharModalDownload();
+            });
+        }
+
+        if (btnCancelarDownload) {
+            btnCancelarDownload.addEventListener("click", () => {
+                fecharModalDownload();
+            });
+        }
+
+        if (modalConfirmarDownload) {
+            modalConfirmarDownload.addEventListener("click", (evento) => {
+                if (evento.target === modalConfirmarDownload) {
+                    fecharModalDownload();
+                }
+            });
+        }
+
+        if (btnConfirmarDownload) {
+            btnConfirmarDownload.addEventListener("click", () => {
+                if (!urlDownloadPendente) {
+                    atualizarStatus(
+                        "status-error",
+                        "Download indisponível",
+                        "Nenhum relatório foi selecionado para download."
+                    );
+                    return;
+                }
+
+                const urlFinal = urlDownloadPendente;
+                fecharModalDownload();
+
+                window.location.href = urlFinal;
+            });
+        }
+
+        if (botaoReiniciarLog) {
+            botaoReiniciarLog.addEventListener("click", async () => {
+                const confirmar = confirm(
+                    "Tem certeza que deseja reiniciar os logs? Essa ação não apaga os relatórios, apenas os arquivos de log antigos."
+                );
+
+                if (!confirmar) {
+                    return;
+                }
+
+                atualizarStatus(
+                    "status-processing",
+                    "Reiniciando log",
+                    "Os arquivos de log estão sendo reiniciados."
+                );
+
+                try {
+                    const resposta = await fetch("/reiniciar-log", {
+                        method: "POST"
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        atualizarStatus(
+                            "status-success",
+                            "Log reiniciado",
+                            dados.mensagem
+                        );
+
+                        atualizarCards({
+                            ultima_execucao: "Ainda não executado",
+                            linhas_lidas: 0,
+                            linhas_tratadas: 0,
+                            linhas_com_erro: 0
+                        });
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro",
+                        "Erro ao reiniciar log. Verifique o terminal."
+                    );
+                }
+            });
+        }
+
+        if (botaoAtualizarPagina) {
+            botaoAtualizarPagina.addEventListener("click", () => {
+                atualizarStatus(
+                    "status-processing",
+                    "Atualizando página",
+                    "A página está sendo atualizada para buscar as informações mais recentes."
+                );
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            });
+        }
+
+        if (botaoLimparPerfil) {
+            botaoLimparPerfil.addEventListener("click", async () => {
+                const confirmar = confirm(
+                    "Deseja limpar as configurações do seu perfil e começar do zero?"
+                );
+
+                if (!confirmar) {
+                    return;
+                }
+
+                atualizarStatus(
+                    "status-processing",
+                    "Limpando perfil",
+                    "Suas configurações estão sendo limpas."
+                );
+
+                try {
+                    const resposta = await fetch("/limpar-minha-configuracao", {
+                        method: "POST"
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        atualizarStatus(
+                            "status-success",
+                            "Perfil limpo",
+                            dados.mensagem
+                        );
+
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 700);
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro",
+                        "Erro ao limpar o perfil. Verifique o terminal."
+                    );
+                }
+            });
+        }
+
+        if (btnSalvarPreferenciasVisuais) {
+            btnSalvarPreferenciasVisuais.addEventListener("click", async () => {
+                btnSalvarPreferenciasVisuais.disabled = true;
+                btnSalvarPreferenciasVisuais.innerText = "Salvando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Salvando preferências",
+                    "As preferências de formatação estão sendo gravadas no banco de dados."
+                );
+
+                const formData = new FormData();
+
+                formData.append("modo_formatacao", obterValorRadio("modo_formatacao", "simples"));
+                formData.append("alinhamento_texto", document.getElementById("prefAlinhamentoTexto").value);
+                formData.append("alinhamento_numero", document.getElementById("prefAlinhamentoNumero").value);
+                formData.append("alinhamento_data", document.getElementById("prefAlinhamentoData").value);
+                formData.append("formatar_texto", valorCheckbox(document.getElementById("prefFormatarTexto")));
+                formData.append("formatar_numeros", valorCheckbox(document.getElementById("prefFormatarNumeros")));
+                formData.append("formatar_datas", valorCheckbox(document.getElementById("prefFormatarDatas")));
+                formData.append("quebrar_texto", valorCheckbox(document.getElementById("prefQuebrarTexto")));
+                formData.append("ajustar_colunas", valorCheckbox(document.getElementById("prefAjustarColunas")));
+                formData.append("congelar_cabecalho", valorCheckbox(document.getElementById("prefCongelarCabecalho")));
+                formData.append("aplicar_filtros", valorCheckbox(document.getElementById("prefAplicarFiltros")));
+                formData.append("cores_tipo_dado", valorCheckbox(document.getElementById("prefCoresTipoDado")));
+                formData.append("tema_relatorio", obterValorRadio("tema_relatorio", "senai_azul"));
+
+                try {
+                    const resposta = await fetch("/salvar-preferencias-excel", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        atualizarStatus(
+                            "status-success",
+                            "Preferências salvas",
+                            dados.mensagem
+                        );
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao salvar preferências",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao salvar preferências",
+                        "Não foi possível salvar as preferências. Verifique o terminal."
+                    );
+
+                } finally {
+                    btnSalvarPreferenciasVisuais.disabled = false;
+                    btnSalvarPreferenciasVisuais.innerText = "Salvar preferências";
+                }
+            });
+        }
+
+        if (btnSalvarPerfilVisual) {
+            btnSalvarPerfilVisual.addEventListener("click", async () => {
+                btnSalvarPerfilVisual.disabled = true;
+                btnSalvarPerfilVisual.innerText = "Salvando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Salvando perfil",
+                    "Os dados do perfil estão sendo gravados no banco de dados."
+                );
+
+                const formData = new FormData();
+
+                formData.append("nome_completo", perfilNomeCompleto ? perfilNomeCompleto.value : "");
+                formData.append("email_profissional", perfilEmail ? perfilEmail.value : "");
+                formData.append("area", perfilArea ? perfilArea.value : "");
+                formData.append("cargo", perfilCargo ? perfilCargo.value : "");
+                formData.append("unidade", perfilUnidade ? perfilUnidade.value : "");
+                formData.append("icone", perfilIcone ? perfilIcone.value : "");
+                formData.append("tema_interface", perfilTemaInterface ? perfilTemaInterface.value : "corporativo");
+
+                try {
+                    const resposta = await fetch("/salvar-perfil", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        const perfil = dados.perfil;
+
+                        const nome = perfil.nome_completo || "Usuário";
+                        const email = perfil.email_profissional || "";
+                        const area = perfil.area || "usuário";
+                        const icone = perfil.icone || "U";
+
+                        if (perfilAvatarPreview) {
+                            perfilAvatarPreview.innerText = icone;
+                        }
+
+                        if (miniAvatarPreview) {
+                            miniAvatarPreview.innerText = icone;
+                        }
+
+                        if (perfilTituloNome) {
+                            perfilTituloNome.innerText = nome;
+                        }
+
+                        if (perfilTituloEmail) {
+                            perfilTituloEmail.innerText = email;
+                        }
+
+                        if (miniPerfilNome) {
+                            miniPerfilNome.innerText = nome;
+                        }
+
+                        if (miniPerfilEmail) {
+                            miniPerfilEmail.innerText = email;
+                        }
+
+                        if (miniPerfilArea) {
+                            miniPerfilArea.innerText = area;
+                        }
+
+                        if (heroUsuarioNome) {
+                            heroUsuarioNome.innerText = nome;
+                        }
+
+                        atualizarStatus(
+                            "status-success",
+                            "Perfil salvo",
+                            dados.mensagem
+                        );
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao salvar perfil",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao salvar perfil",
+                        "Não foi possível salvar o perfil. Verifique o terminal."
+                    );
+
+                } finally {
+                    btnSalvarPerfilVisual.disabled = false;
+                    btnSalvarPerfilVisual.innerText = "Salvar perfil";
+                }
+            });
+        }
+
+        if (perfilIcone && perfilAvatarPreview) {
+            perfilIcone.addEventListener("input", () => {
+                const valor = perfilIcone.value.trim().toUpperCase();
+
+                if (valor) {
+                    perfilAvatarPreview.innerText = valor;
+
+                    if (miniAvatarPreview) {
+                        miniAvatarPreview.innerText = valor;
+                    }
+                }
+            });
+        }
+
+        if (botaoAtualizarHistorico) {
+            botaoAtualizarHistorico.addEventListener("click", () => {
+                carregarHistoricoJobs();
+            });
+        }
+
+        if (botaoLimparHistorico) {
+            botaoLimparHistorico.addEventListener("click", async () => {
+                const confirmar = confirm(
+                    "Tem certeza que deseja limpar todo o seu histórico de execuções? Essa ação remove os registros e relatórios antigos gerados."
+                );
+
+                if (!confirmar) {
+                    return;
+                }
+
+                const confirmarNovamente = confirm(
+                    "Confirme novamente: essa ação não apaga seu perfil nem suas preferências, mas remove os relatórios antigos do histórico."
+                );
+
+                if (!confirmarNovamente) {
+                    return;
+                }
+
+                botaoLimparHistorico.disabled = true;
+                botaoLimparHistorico.innerText = "Limpando...";
+
+                atualizarStatus(
+                    "status-processing",
+                    "Limpando histórico",
+                    "O sistema está removendo os jobs antigos do seu perfil."
+                );
+
+                try {
+                    const resposta = await fetch("/limpar-meu-historico", {
+                        method: "POST"
+                    });
+
+                    const dados = await resposta.json();
+
+                    if (dados.status === "sucesso") {
+                        atualizarStatus(
+                            "status-success",
+                            "Histórico limpo",
+                            dados.mensagem
+                        );
+
+                        renderizarHistorico([]);
+
+                        atualizarCards({
+                            ultima_execucao: "Ainda não executado",
+                            linhas_lidas: 0,
+                            linhas_tratadas: 0,
+                            linhas_com_erro: 0
+                        });
+
+                    } else {
+                        atualizarStatus(
+                            "status-error",
+                            "Erro ao limpar histórico",
+                            dados.mensagem
+                        );
+                    }
+
+                } catch (erro) {
+                    atualizarStatus(
+                        "status-error",
+                        "Erro ao limpar histórico",
+                        "Não foi possível limpar o histórico. Verifique o terminal."
+                    );
+
+                } finally {
+                    botaoLimparHistorico.disabled = false;
+                    botaoLimparHistorico.innerText = "Limpar histórico";
+                }
+            });
+        }
+
+
+        function obterNomesColunas(itens, limite = 3) {
+            if (!itens || itens.length === 0) {
+                return "";
+            }
+
+            return itens
+                .slice(0, limite)
+                .map((item) => item.coluna || "coluna não informada")
+                .join(", ");
+        }
+
+        function gerarTextoExecutivoQualidade() {
+            if (!ultimoDashboardQualidade || !ultimoDashboardQualidade.existe) {
+                return "Nenhuma análise de qualidade foi carregada ainda. Clique em Analisar qualidade agora antes de gerar a interpretação executiva.";
+            }
+
+            const dashboard = ultimoDashboardQualidade;
+
+            const qualidade = Number(dashboard.qualidade_percentual || 0).toLocaleString("pt-BR");
+            const classificacao = dashboard.classificacao || "não informada";
+            const arquivo = dashboard.arquivo || "arquivo não informado";
+
+            const linhasLidas = Number(dashboard.linhas_lidas || 0).toLocaleString("pt-BR");
+            const linhasTratadas = Number(dashboard.linhas_tratadas || 0).toLocaleString("pt-BR");
+            const linhasErro = Number(dashboard.linhas_com_erro || 0).toLocaleString("pt-BR");
+            const colunasAnalisadas = Number(dashboard.colunas_analisadas || 0).toLocaleString("pt-BR");
+
+            const colunasVazias = obterNomesColunas(dashboard.top_vazios || [], 3);
+            const colunasCompletas = obterNomesColunas(dashboard.top_completas || [], 3);
+
+            let interpretacao = "";
+
+            if (Number(dashboard.qualidade_percentual || 0) >= 90) {
+                interpretacao = "A base apresenta excelente nível de qualidade e pode ser utilizada com alta confiança para análises, relatórios e acompanhamento gerencial.";
+            } else if (Number(dashboard.qualidade_percentual || 0) >= 75) {
+                interpretacao = "A base apresenta boa qualidade geral, porém ainda possui pontos de atenção que podem ser revisados para aumentar a confiabilidade das informações.";
+            } else if (Number(dashboard.qualidade_percentual || 0) >= 50) {
+                interpretacao = "A base exige atenção, pois há inconsistências ou lacunas de preenchimento que podem impactar a leitura dos indicadores e a tomada de decisão.";
+            } else {
+                interpretacao = "A base apresenta condição crítica de qualidade. Recomenda-se revisar os dados antes de utilizar o arquivo em relatórios oficiais, painéis ou decisões institucionais.";
+            }
+
+            let recomendacao = "";
+
+            if (Number(dashboard.linhas_com_erro || 0) > 0 || Number(dashboard.qualidade_percentual || 0) < 75) {
+                recomendacao = "Recomenda-se revisar as linhas com erro e priorizar a correção das colunas com maior quantidade de campos vazios antes da utilização oficial da base.";
+            } else if (Number(dashboard.qualidade_percentual || 0) < 90) {
+                recomendacao = "Recomenda-se realizar uma revisão complementar nos campos com menor preenchimento, mantendo a base apta para uso com ressalvas.";
+            } else {
+                recomendacao = "Recomenda-se manter a rotina de validação periódica, preservando o padrão de qualidade atual da base.";
+            }
+
+            let texto = "";
+
+            texto += `Resumo executivo da qualidade dos dados\n\n`;
+            texto += `O arquivo "${arquivo}" foi analisado pelo SENAI Data Hub e apresentou índice geral de qualidade de ${qualidade}%, com classificação "${classificacao}".\n\n`;
+            texto += `Foram analisadas ${linhasLidas} linhas, das quais ${linhasTratadas} foram tratadas com sucesso e ${linhasErro} apresentaram erro ou necessidade de revisão. Ao todo, ${colunasAnalisadas} colunas foram avaliadas quanto ao preenchimento e consistência.\n\n`;
+
+            if (colunasVazias) {
+                texto += `As principais oportunidades de melhoria estão nas colunas: ${colunasVazias}. Esses campos devem ser priorizados na revisão por apresentarem maior volume de ausência de dados.\n\n`;
+            }
+
+            if (colunasCompletas) {
+                texto += `As colunas com melhor nível de preenchimento identificadas foram: ${colunasCompletas}, indicando maior consistência nesses campos.\n\n`;
+            }
+
+            texto += `${interpretacao}\n\n`;
+            texto += `Recomendação: ${recomendacao}`;
+
+            return texto;
+        }
+
+
+
+
+
+        if (btnAtualizarQualidade) {
+            btnAtualizarQualidade.addEventListener("click", () => {
+                const confirmar = confirm(
+                    "Deseja analisar a qualidade dos dados deste último relatório? Essa análise vai ler o diagnóstico gerado pelo pipeline."
+                );
+
+                if (!confirmar) {
+                    atualizarStatus(
+                        "status-waiting",
+                        "Análise cancelada",
+                        "A qualidade dos dados não foi carregada."
+                    );
+
+                    return;
+                }
+
+                carregarDashboardQualidade();
+            });
+        }
+
+        if (btnBaixarRelatorioQualidade) {
+            btnBaixarRelatorioQualidade.addEventListener("click", () => {
+                const formato = formatoRelatorioQualidade
+                    ? formatoRelatorioQualidade.value
+                    : "pdf";
+
+                const nomeFormato = formato === "csv"
+                    ? "CSV Técnico"
+                    : "PDF Executivo";
+
+                const configuracoes = carregarConfiguracoesGerais();
+
+                if (configuracoes.confirmarDownload) {
+                    const confirmar = confirm(
+                        `Deseja baixar o relatório de qualidade no formato ${nomeFormato}?`
+                    );
+
+                    if (!confirmar) {
+                        return;
+                    }
+                }
+
+                window.location.href = `/baixar-relatorio-qualidade?formato=${encodeURIComponent(formato)}`;
+            });
+        }
+
+
+        if (btnGerarResumoExecutivo) {
+            btnGerarResumoExecutivo.addEventListener("click", () => {
+                const texto = gerarTextoExecutivoQualidade();
+
+                if (textoResumoExecutivoQualidade) {
+                    textoResumoExecutivoQualidade.value = texto;
+                }
+
+                atualizarStatus(
+                    "status-success",
+                    "Resumo executivo gerado",
+                    "A interpretação executiva da qualidade foi gerada com sucesso."
+                );
+            });
+        }
+
+        if (btnCopiarResumoExecutivo) {
+            btnCopiarResumoExecutivo.addEventListener("click", async () => {
+                if (!textoResumoExecutivoQualidade || !textoResumoExecutivoQualidade.value.trim()) {
+                    atualizarStatus(
+                        "status-error",
+                        "Resumo vazio",
+                        "Gere a interpretação executiva antes de copiar."
+                    );
+
+                    return;
+                }
+
+                try {
+                    await navigator.clipboard.writeText(textoResumoExecutivoQualidade.value);
+
+                    atualizarStatus(
+                        "status-success",
+                        "Resumo copiado",
+                        "O resumo executivo foi copiado para a área de transferência."
+                    );
+
+                } catch (erro) {
+                    try {
+                        textoResumoExecutivoQualidade.select();
+                        const copiado = document.execCommand("copy");
+
+                        if (!copiado) {
+                            throw new Error("Fallback de cópia bloqueado.");
+                        }
+
+                    } catch (erroFallback) {
+                        atualizarStatus(
+                            "status-error",
+                            "Cópia bloqueada",
+                            "O navegador bloqueou o acesso à área de transferência."
+                        );
+
+                        return;
+                    }
+
+                    atualizarStatus(
+                        "status-success",
+                        "Resumo copiado",
+                        "O resumo executivo foi copiado para a área de transferência."
+                    );
+                }
+            });
+        }
+
+
+        if (btnFecharModalDetalhesJob) {
+            btnFecharModalDetalhesJob.addEventListener("click", () => {
+                fecharModalDetalhesJob();
+            });
+        }
+
+        if (btnFecharDetalhesJobRodape) {
+            btnFecharDetalhesJobRodape.addEventListener("click", () => {
+                fecharModalDetalhesJob();
+            });
+        }
+
+        if (modalDetalhesJob) {
+            modalDetalhesJob.addEventListener("click", (evento) => {
+                if (evento.target === modalDetalhesJob) {
+                    fecharModalDetalhesJob();
+                }
+            });
+        }
+
+        if (btnBaixarJobDetalhes) {
+            btnBaixarJobDetalhes.addEventListener("click", () => {
+                if (!urlDownloadJobDetalhes) {
+                    atualizarStatus(
+                        "status-error",
+                        "Download indisponível",
+                        "Nenhum relatório foi selecionado para download."
+                    );
+
+                    return;
+                }
+
+                const url = urlDownloadJobDetalhes;
+                fecharModalDetalhesJob();
+
+                const configuracoes = carregarConfiguracoesGerais();
+
+                if (configuracoes.confirmarDownload) {
+                    abrirConfirmacaoDownload(url, jobIdDetalhesAtual);
+                } else {
+                    window.location.href = url;
+                }
+            });
+        }
+
+
+        if (btnSalvarConfiguracoesGerais) {
+            btnSalvarConfiguracoesGerais.addEventListener("click", () => {
+                const configuracoes = obterConfiguracoesDaTela();
+
+                salvarConfiguracoesGeraisLocal(configuracoes);
+                atualizarResumoConfiguracoes(configuracoes);
+
+                if (configuracoes.aplicarPadroesAoAbrir) {
+                    if (formatoRelatorio) {
+                        formatoRelatorio.value = configuracoes.formatoPadrao;
+                    }
+
+                    if (modoTratamento) {
+                        modoTratamento.value = configuracoes.modoTratamentoPadrao;
+                    }
+
+                    if (formatoRelatorioQualidade) {
+                        formatoRelatorioQualidade.value = configuracoes.formatoQualidadePadrao;
+                    }
+                }
+
+                atualizarStatus(
+                    "status-success",
+                    "Configurações salvas",
+                    "As configurações gerais foram salvas neste navegador."
+                );
+            });
+        }
+
+        if (btnRestaurarConfiguracoesGerais) {
+            btnRestaurarConfiguracoesGerais.addEventListener("click", () => {
+                const confirmar = confirm(
+                    "Deseja restaurar as configurações gerais para o padrão do sistema?"
+                );
+
+                if (!confirmar) {
+                    return;
+                }
+
+                const padrao = obterConfiguracoesPadrao();
+
+                salvarConfiguracoesGeraisLocal(padrao);
+                preencherTelaConfiguracoes(padrao);
+
+                atualizarStatus(
+                    "status-success",
+                    "Configurações restauradas",
+                    "As configurações gerais voltaram para o padrão do sistema."
+                );
+            });
+        }
+
+
+        document.addEventListener("keydown", (evento) => {
+            if (evento.key === "Escape") {
+                fecharModalDownload();
+                fecharModalDetalhesJob();
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            aplicarConfiguracoesGeraisNaInterface();
+
+            const configuracoes = carregarConfiguracoesGerais();
+
+            if (configuracoes.historicoAutomatico) {
+                carregarHistoricoJobs();
+            }
+        });
+    </script>
+
+</body>
+
+</html>
